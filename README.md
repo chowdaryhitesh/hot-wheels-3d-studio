@@ -1,5 +1,7 @@
 # Hot Wheels 3D Studio — Design Your Dream Die-Cast Car
 
+**Live Demo:** [https://hot-wheels-3d-studio.vercel.app](https://hot-wheels-3d-studio.vercel.app)
+
 An interactive 3D miniature die-cast car customization studio built with React, TypeScript, Vite, Three.js, React Three Fiber, Drei, Tailwind CSS, and Zustand. Design original miniature cars in real time, inspect them from every 360° angle, export high-resolution PNG renders and multi-angle turntable contact sheets directly in the browser, and save builds locally in IndexedDB.
 
 > **Disclaimer:** Hot Wheels 3D Studio is an independent fan-inspired project featuring 100% original procedural 3D car geometry and custom emblems. It is not affiliated with, endorsed by, or sponsored by Mattel, Inc., and uses no copyrighted brand logos or proprietary vehicle models.
