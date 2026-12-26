@@ -50,7 +50,10 @@ function getPresetPose(
   }
 }
 
-export const StudioStageFloor: React.FC<{ visible: boolean }> = ({ visible }) => {
+export const StudioStageFloor: React.FC<{ visible: boolean; shadowKey?: string }> = ({
+  visible,
+  shadowKey = 'default',
+}) => {
   if (!visible) return null;
   return (
     <group name="studio-stage-floor">
@@ -98,6 +101,8 @@ export const StudioStageFloor: React.FC<{ visible: boolean }> = ({ visible }) =>
         <meshStandardMaterial color="#08090d" metalness={0.2} roughness={0.85} />
       </mesh>
       <ContactShadows
+        key={shadowKey}
+        frames={1}
         position={[0, 0.006, 0]}
         opacity={0.74}
         scale={9.2}
@@ -211,8 +216,6 @@ interface SceneControllerProps {
   transparentBg: boolean;
   captureRef: React.RefObject<ViewerCaptureHandle | null>;
   onUserInteract?: () => void;
-  setFloorHidden: (hidden: boolean) => void;
-  floorHidden: boolean;
 }
 
 const SceneController: React.FC<SceneControllerProps> = ({
@@ -226,8 +229,6 @@ const SceneController: React.FC<SceneControllerProps> = ({
   transparentBg,
   captureRef,
   onUserInteract,
-  setFloorHidden,
-  floorHidden,
 }) => {
   const { gl, scene, camera, size } = useThree();
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
@@ -260,7 +261,7 @@ const SceneController: React.FC<SceneControllerProps> = ({
 
   // Sync background color & fog vs transparency
   useEffect(() => {
-    if (transparentBg || floorHidden) {
+    if (transparentBg) {
       scene.background = null;
       scene.fog = null;
       gl.setClearColor(0x000000, 0);
@@ -269,7 +270,7 @@ const SceneController: React.FC<SceneControllerProps> = ({
       scene.fog = new THREE.Fog('#0a0b10', 10, 26);
       gl.setClearColor(0x0a0b10, 1);
     }
-  }, [transparentBg, floorHidden, scene, gl]);
+  }, [transparentBg, scene, gl]);
 
   // Apply preset transition when requested
   useEffect(() => {
@@ -372,10 +373,9 @@ const SceneController: React.FC<SceneControllerProps> = ({
           controls.update();
         }
         gl.render(scene, camera);
-        setFloorHidden(false);
       }
     },
-    [camera, gl, scene, spec.cameraTargetY, transparentBg, setFloorHidden],
+    [camera, gl, scene, spec.cameraTargetY, transparentBg],
   );
 
   useImperativeHandle(
@@ -478,6 +478,42 @@ const SceneController: React.FC<SceneControllerProps> = ({
     [camera, renderWithOptions, spec.cameraDistance, spec.cameraTargetY],
   );
 
+  const shadowKey = useMemo(
+    () =>
+      [
+        config.model,
+        config.spoiler,
+        config.frontBumper,
+        config.sideSkirts,
+        sculpt.bodyWidthScale,
+        sculpt.wheelbaseScale,
+        sculpt.hoodLengthScale,
+        sculpt.haunchFlareScale,
+        sculpt.rideHeightOffset,
+        sculpt.trackOffset,
+        sculpt.wheelScale,
+        sculpt.wheelCamberDeg,
+        inspection.exploded,
+        importedModel?.url ?? '',
+      ].join('|'),
+    [
+      config.model,
+      config.spoiler,
+      config.frontBumper,
+      config.sideSkirts,
+      sculpt.bodyWidthScale,
+      sculpt.wheelbaseScale,
+      sculpt.hoodLengthScale,
+      sculpt.haunchFlareScale,
+      sculpt.rideHeightOffset,
+      sculpt.trackOffset,
+      sculpt.wheelScale,
+      sculpt.wheelCamberDeg,
+      inspection.exploded,
+      importedModel?.url,
+    ],
+  );
+
   return (
     <group ref={stageObjRef}>
       <StudioLighting />
@@ -494,12 +530,12 @@ const SceneController: React.FC<SceneControllerProps> = ({
         )}
       </group>
       <StudioDimensionsOverlay
-        visible={inspection.showGridDimensions && !transparentBg && !floorHidden}
+        visible={inspection.showGridDimensions && !transparentBg}
         lengthM={carLengthM}
         widthM={carWidthM}
         heightM={carHeightM}
       />
-      <StudioStageFloor visible={!transparentBg && !floorHidden} />
+      <StudioStageFloor visible={!transparentBg} shadowKey={shadowKey} />
       <OrbitControls
         ref={controlsRef}
         makeDefault
@@ -559,8 +595,25 @@ export const CarViewer: React.FC<CarViewerProps> = ({
   const localRef = useRef<ViewerCaptureHandle | null>(null);
   const activeRef = captureRef ?? localRef;
   const [contextLost, setContextLost] = useState(false);
-  const [floorHidden, setFloorHidden] = useState(false);
+  const [canvasEl, setCanvasEl] = useState<HTMLCanvasElement | null>(null);
   const [viewerKey, setViewerKey] = useState(0);
+
+  useEffect(() => {
+    if (!canvasEl) return;
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      setContextLost(true);
+    };
+    const onContextRestored = () => {
+      setContextLost(false);
+    };
+    canvasEl.addEventListener('webglcontextlost', onContextLost);
+    canvasEl.addEventListener('webglcontextrestored', onContextRestored);
+    return () => {
+      canvasEl.removeEventListener('webglcontextlost', onContextLost);
+      canvasEl.removeEventListener('webglcontextrestored', onContextRestored);
+    };
+  }, [canvasEl]);
 
   const initialSpec = useMemo(() => CAR_BLUEPRINTS[config.model], [config.model]);
   const initialCam = useMemo<[number, number, number]>(
@@ -580,8 +633,37 @@ export const CarViewer: React.FC<CarViewerProps> = ({
         className={`relative h-full w-full overflow-hidden ${transparentBg ? 'checker-bg' : 'bg-[#0a0b10]'} ${className}`}
         data-testid="car-viewer-container"
       >
-        {contextLost ? (
-          <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+        <Canvas
+          key={viewerKey}
+          shadows
+          dpr={[1, 2]}
+          camera={{ position: initialCam, fov: 36, near: 0.1, far: 80 }}
+          gl={{
+            antialias: true,
+            preserveDrawingBuffer: true,
+            alpha: true,
+            toneMapping: THREE.ACESFilmicToneMapping,
+            toneMappingExposure: 1.08,
+          }}
+          onCreated={({ gl }) => {
+            setCanvasEl(gl.domElement);
+          }}
+        >
+          <SceneController
+            config={config}
+            inspection={inspection}
+            importedModel={importedModel}
+            onImportError={onImportError}
+            cameraPreset={cameraPreset}
+            cameraRequestId={cameraRequestId}
+            autoRotate={autoRotate}
+            transparentBg={transparentBg}
+            captureRef={activeRef}
+            onUserInteract={onUserInteract}
+          />
+        </Canvas>
+        {contextLost && (
+          <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-[#0a0b10]/95 p-6 text-center backdrop-blur-sm">
             <p className="font-display text-lg font-bold text-white">WebGL Context Lost</p>
             <p className="text-sm text-zinc-400">Your graphics driver reset the canvas session.</p>
             <button
@@ -595,42 +677,6 @@ export const CarViewer: React.FC<CarViewerProps> = ({
               Restore 3D Scene
             </button>
           </div>
-        ) : (
-          <Canvas
-            key={viewerKey}
-            shadows
-            dpr={[1, 2]}
-            camera={{ position: initialCam, fov: 36, near: 0.1, far: 80 }}
-            gl={{
-              antialias: true,
-              preserveDrawingBuffer: true,
-              alpha: true,
-              toneMapping: THREE.ACESFilmicToneMapping,
-              toneMappingExposure: 1.08,
-            }}
-            onCreated={({ gl }) => {
-              const canvas = gl.domElement;
-              canvas.addEventListener('webglcontextlost', (e) => {
-                e.preventDefault();
-                setContextLost(true);
-              });
-            }}
-          >
-            <SceneController
-              config={config}
-              inspection={inspection}
-              importedModel={importedModel}
-              onImportError={onImportError}
-              cameraPreset={cameraPreset}
-              cameraRequestId={cameraRequestId}
-              autoRotate={autoRotate}
-              transparentBg={transparentBg}
-              captureRef={activeRef}
-              onUserInteract={onUserInteract}
-              floorHidden={floorHidden}
-              setFloorHidden={setFloorHidden}
-            />
-          </Canvas>
         )}
       </div>
     </StudioErrorBoundary>

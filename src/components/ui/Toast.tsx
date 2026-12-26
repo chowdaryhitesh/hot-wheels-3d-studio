@@ -4,13 +4,14 @@ import { useStudioStore } from '../../store/useStudioStore';
 
 export const Toast: React.FC = () => {
   const message = useStudioStore((s) => s.toastMessage);
+  const toastId = useStudioStore((s) => s.toastId);
   const showToast = useStudioStore((s) => s.showToast);
 
   useEffect(() => {
     if (!message) return;
     const timer = window.setTimeout(() => showToast(null), 3200);
     return () => window.clearTimeout(timer);
-  }, [message, showToast]);
+  }, [message, toastId, showToast]);
 
   if (!message) return null;
 

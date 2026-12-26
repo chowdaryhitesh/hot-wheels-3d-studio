@@ -114,7 +114,7 @@ function sampleStationSpline(
 export function buildLoftedBodyGeometry(
   stations: BodyStation[],
   arches: WheelCutoutSpec[],
-  options?: { zSlices?: number; halfRingPts?: number; creaseSharpness?: number },
+  options?: { zSlices?: number; halfRingPts?: number },
 ): THREE.BufferGeometry {
   const zSlices = options?.zSlices ?? 44;
   const halfRingPts = options?.halfRingPts ?? 18;
@@ -409,6 +409,15 @@ export function buildAirfoilWingGeometry(span: number, chord = 0.3, thickness = 
   geom.rotateY(-Math.PI / 2);
   geom.computeVertexNormals();
   return geom;
+}
+
+export function computeCamberWheelCenterY(
+  radius: number,
+  width: number,
+  camberDeg: number,
+): number {
+  const absTheta = Math.abs((camberDeg * Math.PI) / 180);
+  return radius * Math.cos(absTheta) + (width / 2) * Math.sin(absTheta);
 }
 
 /**

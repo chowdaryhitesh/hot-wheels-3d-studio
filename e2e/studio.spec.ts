@@ -1,4 +1,12 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+const UPDATE_SCREENSHOTS = process.env.UPDATE_SCREENSHOTS === '1';
+
+async function maybeSaveScreenshot(page: Page, path: string): Promise<void> {
+  if (UPDATE_SCREENSHOTS) {
+    await page.screenshot({ path, fullPage: false });
+  }
+}
 
 test.describe('Hot Wheels 3D Studio E2E', () => {
   test('renders live 3D studio, customizes car, exports PNG, and persists saved designs', async ({
@@ -15,7 +23,7 @@ test.describe('Hot Wheels 3D Studio E2E', () => {
     await expect(page.getByRole('heading', { name: /DESIGN YOUR DREAM/i })).toBeVisible();
     await page.waitForSelector('canvas');
     await page.waitForTimeout(1200);
-    await page.screenshot({ path: 'docs/screenshots/home.png', fullPage: false });
+    await maybeSaveScreenshot(page, 'docs/screenshots/home.png');
 
     // 2. Enter Studio
     await page.getByRole('link', { name: /Start Customizing/i }).click();
@@ -30,7 +38,7 @@ test.describe('Hot Wheels 3D Studio E2E', () => {
       return c.width > 100 && c.height > 100 && c.toDataURL('image/png').length > 2000;
     });
     expect(hasPixels).toBe(true);
-    await page.screenshot({ path: 'docs/screenshots/studio-sports.png', fullPage: false });
+    await maybeSaveScreenshot(page, 'docs/screenshots/studio-sports.png');
 
     // 3. Customize to Supercar + Pearl Blue + Racing Wheels + GT Wing
     await page.getByTestId('model-card-supercar').click();
@@ -43,13 +51,13 @@ test.describe('Hot Wheels 3D Studio E2E', () => {
     await page.getByRole('tab', { name: /Decals/i }).click();
     await page.getByRole('button', { name: /Flame Graphics/i }).click();
     await page.waitForTimeout(900);
-    await page.screenshot({ path: 'docs/screenshots/studio-supercar.png', fullPage: false });
+    await maybeSaveScreenshot(page, 'docs/screenshots/studio-supercar.png');
 
     // 4. Test camera presets & rear screenshot
     const viewerRegion = page.getByLabel('Interactive 3D car viewer');
     await viewerRegion.getByRole('button', { name: 'Rear', exact: true }).click();
     await page.waitForTimeout(1000);
-    await page.screenshot({ path: 'docs/screenshots/studio-rear.png', fullPage: false });
+    await maybeSaveScreenshot(page, 'docs/screenshots/studio-rear.png');
 
     await viewerRegion.getByRole('button', { name: 'Hero', exact: true }).click();
     await page.waitForTimeout(1000);
@@ -70,7 +78,7 @@ test.describe('Hot Wheels 3D Studio E2E', () => {
     await page.getByRole('link', { name: /View My Saved Designs/i }).click();
     await expect(page.getByRole('heading', { name: 'Cobalt Flame Valkyrie' })).toBeVisible();
     await page.waitForTimeout(400);
-    await page.screenshot({ path: 'docs/screenshots/designs.png', fullPage: false });
+    await maybeSaveScreenshot(page, 'docs/screenshots/designs.png');
 
     // Reload browser to prove real IndexedDB persistence
     await page.reload();
@@ -105,6 +113,6 @@ test.describe('Hot Wheels 3D Studio E2E', () => {
     await expect(visibleMuscleCard).toBeVisible();
     await visibleMuscleCard.click();
     await page.waitForTimeout(700);
-    await page.screenshot({ path: 'docs/screenshots/studio-mobile.png', fullPage: false });
+    await maybeSaveScreenshot(page, 'docs/screenshots/studio-mobile.png');
   });
 });

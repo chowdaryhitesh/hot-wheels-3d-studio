@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   CarFront,
   CircleDot,
@@ -51,6 +51,10 @@ export const LeftCustomizerPanel: React.FC<{ onClose?: () => void }> = ({ onClos
   const sculpt = { ...DEFAULT_SCULPT, ...(config.sculpt ?? {}) };
 
   const [hexDraft, setHexDraft] = useState(config.bodyColor);
+
+  useEffect(() => {
+    setHexDraft(config.bodyColor);
+  }, [config.bodyColor]);
 
   const handleHexInput = (val: string) => {
     setHexDraft(val);

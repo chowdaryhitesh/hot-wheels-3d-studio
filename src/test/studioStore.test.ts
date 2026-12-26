@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CAR_MODEL_MAP } from '../data/catalog';
 import { clearAllDesigns } from '../storage/designStorage';
 import { useStudioStore } from '../store/useStudioStore';
+import { DEFAULT_SCULPT } from '../types/car';
 
 describe('useStudioStore state & persistence', () => {
   beforeEach(async () => {
@@ -19,7 +20,14 @@ describe('useStudioStore state & persistence', () => {
       autoRotate: false,
       cameraPreset: 'hero',
       cameraRequestId: 0,
+      toastMessage: null,
+      toastId: 0,
+      importedModel: null,
     });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('supports undo and redo across customizations', () => {
@@ -41,6 +49,113 @@ describe('useStudioStore state & persistence', () => {
 
     useStudioStore.getState().redo();
     expect(useStudioStore.getState().currentConfig.bodyColor).toBe('#1458d6');
+  });
+
+  it('supports updateSculpt, resetSculpt, and deep-clone isolation of sculpt', async () => {
+    useStudioStore.getState().updateSculpt({ bodyWidthScale: 1.08, wheelCamberDeg: -6 });
+    expect(useStudioStore.getState().currentConfig.sculpt?.bodyWidthScale).toBe(1.08);
+    expect(useStudioStore.getState().currentConfig.sculpt?.wheelCamberDeg).toBe(-6);
+
+    const saved = await useStudioStore.getState().saveCurrentDesign();
+    // Baseline, saved record, and currentConfig must not share the same sculpt reference
+    expect(useStudioStore.getState().currentConfig.sculpt).not.toBe(saved.config.sculpt);
+    expect(useStudioStore.getState().currentConfig.sculpt).not.toBe(
+      useStudioStore.getState().baselineConfig.sculpt,
+    );
+
+    const copy = await useStudioStore.getState().duplicateDesign(saved.id);
+    expect(copy).not.toBeNull();
+    expect(copy?.config.sculpt).not.toBe(saved.config.sculpt);
+
+    useStudioStore.getState().updateSculpt({ bodyWidthScale: 0.92 });
+    expect(saved.config.sculpt?.bodyWidthScale).toBe(1.08);
+
+    useStudioStore.getState().loadDesign(saved.id);
+    expect(useStudioStore.getState().currentConfig.sculpt?.bodyWidthScale).toBe(1.08);
+    expect(useStudioStore.getState().currentConfig.sculpt).not.toBe(saved.config.sculpt);
+
+    useStudioStore.getState().resetSculpt();
+    expect(useStudioStore.getState().currentConfig.sculpt).toEqual(DEFAULT_SCULPT);
+  });
+
+  it('caps undo history at 50 entries (MAX_HISTORY)', () => {
+    const store = useStudioStore.getState();
+    for (let i = 0; i < 65; i++) {
+      store.updateConfig({ decalNumber: String(i).padStart(2, '0') });
+    }
+    expect(useStudioStore.getState().historyPast).toHaveLength(50);
+  });
+
+  it('revokes previous blob URL when replacing or clearing importedModel', () => {
+    const originalRevoke = (URL as unknown as { revokeObjectURL?: (u: string) => void })
+      .revokeObjectURL;
+    const revokeSpy = vi.fn();
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      writable: true,
+      value: revokeSpy,
+    });
+
+    try {
+      useStudioStore.getState().setImportedModel({
+        name: 'first.glb',
+        url: 'blob:http://localhost/first',
+        fileSizeBytes: 1024,
+      });
+      expect(revokeSpy).not.toHaveBeenCalled();
+
+      // Setting same URL should not revoke it
+      useStudioStore.getState().setImportedModel({
+        name: 'first.glb',
+        url: 'blob:http://localhost/first',
+        fileSizeBytes: 1024,
+      });
+      expect(revokeSpy).not.toHaveBeenCalled();
+
+      // Replacing with a new blob URL revokes the old one
+      useStudioStore.getState().setImportedModel({
+        name: 'second.glb',
+        url: 'blob:http://localhost/second',
+        fileSizeBytes: 2048,
+      });
+      expect(revokeSpy).toHaveBeenCalledTimes(1);
+      expect(revokeSpy).toHaveBeenCalledWith('blob:http://localhost/first');
+
+      // Non-blob URLs are never revoked
+      useStudioStore.getState().setImportedModel({
+        name: 'data.gltf',
+        url: 'data:model/gltf+json;base64,e30=',
+        fileSizeBytes: 64,
+      });
+      expect(revokeSpy).toHaveBeenCalledTimes(2);
+      expect(revokeSpy).toHaveBeenCalledWith('blob:http://localhost/second');
+
+      // Clearing a data URL does not call revokeObjectURL
+      useStudioStore.getState().setImportedModel(null);
+      expect(revokeSpy).toHaveBeenCalledTimes(2);
+    } finally {
+      if (originalRevoke) {
+        Object.defineProperty(URL, 'revokeObjectURL', {
+          configurable: true,
+          writable: true,
+          value: originalRevoke,
+        });
+      } else {
+        delete (URL as unknown as { revokeObjectURL?: unknown }).revokeObjectURL;
+      }
+    }
+  });
+
+  it('increments toastId even when firing the same message repeatedly', () => {
+    useStudioStore.getState().showToast('Saved!');
+    const id1 = useStudioStore.getState().toastId;
+    useStudioStore.getState().showToast('Saved!');
+    const id2 = useStudioStore.getState().toastId;
+    expect(id2).toBeGreaterThan(id1);
+
+    useStudioStore.getState().showToast(null);
+    expect(useStudioStore.getState().toastMessage).toBeNull();
+    expect(useStudioStore.getState().toastId).toBe(id2);
   });
 
   it('saves, reloads, duplicates, renames, and deletes designs', async () => {

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Columns2,
   Maximize2,
@@ -63,6 +63,14 @@ export const StudioPage: React.FC = () => {
 
   const [mobileDrawer, setMobileDrawer] = useState<'none' | 'left' | 'right'>('none');
 
+  const handleImportError = useCallback(
+    (msg: string) => {
+      setImportedModel(null);
+      showToast(msg);
+    },
+    [setImportedModel, showToast],
+  );
+
   // Keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -92,6 +100,12 @@ export const StudioPage: React.FC = () => {
       if (e.key.toLowerCase() === 'r') {
         requestCameraPreset('reset');
       } else if (e.key === ' ') {
+        const isInteractiveControl =
+          target &&
+          (target.tagName === 'BUTTON' ||
+            target.tagName === 'A' ||
+            Boolean(target.closest('button, a, [role="button"]')));
+        if (isInteractiveControl) return;
         e.preventDefault();
         toggleAutoRotate();
       }
@@ -130,7 +144,7 @@ export const StudioPage: React.FC = () => {
   const modelMeta = CAR_MODEL_MAP[currentConfig.model];
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] w-full flex-col overflow-hidden bg-[#08080b]">
+    <div className="flex h-[calc(100vh-4rem)] min-h-0 supports-[height:100dvh]:h-[calc(100dvh-4rem)] w-full flex-col overflow-hidden bg-[#08080b]">
       {/* Mobile / Tablet Quick Bar */}
       <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-[#0c0e14] px-3 py-2 lg:hidden">
         <button
@@ -302,10 +316,7 @@ export const StudioPage: React.FC = () => {
                     config={currentConfig}
                     inspection={inspection}
                     importedModel={importedModel}
-                    onImportError={(msg) => {
-                      setImportedModel(null);
-                      showToast(msg);
-                    }}
+                    onImportError={handleImportError}
                     cameraPreset={cameraPreset}
                     cameraRequestId={cameraRequestId}
                     autoRotate={autoRotate}
@@ -320,10 +331,7 @@ export const StudioPage: React.FC = () => {
                 config={currentConfig}
                 inspection={inspection}
                 importedModel={importedModel}
-                onImportError={(msg) => {
-                  setImportedModel(null);
-                  showToast(msg);
-                }}
+                onImportError={handleImportError}
                 cameraPreset={cameraPreset}
                 cameraRequestId={cameraRequestId}
                 autoRotate={autoRotate}

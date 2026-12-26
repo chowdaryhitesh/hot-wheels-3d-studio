@@ -91,6 +91,7 @@ export const DesignsPage: React.FC = () => {
   const designsLoaded = useStudioStore((s) => s.designsLoaded);
   const storageBackend = useStudioStore((s) => s.storageBackend);
   const loadDesign = useStudioStore((s) => s.loadDesign);
+  const setImportedModel = useStudioStore((s) => s.setImportedModel);
   const duplicateDesign = useStudioStore((s) => s.duplicateDesign);
   const renameDesign = useStudioStore((s) => s.renameDesign);
   const deleteDesign = useStudioStore((s) => s.deleteDesign);
@@ -118,6 +119,7 @@ export const DesignsPage: React.FC = () => {
   }, [savedDesigns, query, modelFilter]);
 
   const handleOpen = (id: string) => {
+    setImportedModel(null);
     const loaded = loadDesign(id);
     if (loaded) {
       navigate('/studio');

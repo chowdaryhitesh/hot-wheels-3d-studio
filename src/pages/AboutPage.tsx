@@ -7,6 +7,7 @@ import {
   MousePointerClick,
   Palette,
   ShieldCheck,
+  Sliders,
   Smartphone,
 } from 'lucide-react';
 import { PAINT_FINISHES } from '../data/catalog';
@@ -17,6 +18,7 @@ const SHORTCUTS = [
   ['R', 'Reset camera to Hero 3/4 view'],
   ['Space', 'Toggle automatic 360° turntable rotation'],
   ['Ctrl / Cmd + Z', 'Undo last customization step (up to 50 steps)'],
+  ['Ctrl / Cmd + Shift + Z', 'Redo customization step'],
   ['Ctrl / Cmd + Y', 'Redo customization step'],
 ];
 
@@ -105,9 +107,12 @@ export const AboutPage: React.FC = () => {
                 3
               </span>
               <span>
-                Use <strong className="text-white">Compare</strong> to inspect your build side-by-side
-                against your starting baseline, or roll the dice with{' '}
-                <strong className="text-white">Randomize</strong>.
+                Fine-tune proportions, stance, camber, and PBR physics in the{' '}
+                <strong className="text-white">Sculpt</strong> tab, then inspect topology with{' '}
+                <strong className="text-white">Wireframe</strong>,{' '}
+                <strong className="text-white">X-Ray</strong>,{' '}
+                <strong className="text-white">Exploded View</strong>, and{' '}
+                <strong className="text-white">CAD Grid</strong> dimensions.
               </span>
             </li>
             <li className="flex gap-3">
@@ -115,11 +120,48 @@ export const AboutPage: React.FC = () => {
                 4
               </span>
               <span>
-                Save your build locally to <strong className="text-white">My Designs</strong> and
-                export transparent cutouts, individual angles, or a 360° contact sheet PNG.
+                Use <strong className="text-white">Compare</strong> to inspect your build side-by-side
+                against your starting baseline, save to <strong className="text-white">My Designs</strong>,
+                import custom <strong className="text-white">.GLB / .GLTF</strong> models, or export
+                transparent PNGs, 360° contact sheets, <strong className="text-white">.GLB</strong>, and{' '}
+                <strong className="text-white">.OBJ</strong> meshes.
               </span>
             </li>
           </ol>
+        </div>
+      </section>
+
+      {/* Sculpt, CAD & 3D Model I/O */}
+      <section className="metallic-panel rounded-2xl p-6 space-y-3">
+        <h2 className="flex items-center gap-2 font-display text-2xl font-bold text-white">
+          <Sliders className="h-5 w-5 text-[#ff4d5c]" />
+          Precision Sculpt, CAD Inspection &amp; 3D I/O
+        </h2>
+        <div className="grid grid-cols-1 gap-4 text-xs leading-relaxed text-zinc-400 sm:grid-cols-3">
+          <div>
+            <h3 className="mb-1 text-sm font-semibold text-white">Sculpt Tab</h3>
+            <p>
+              Adjust body width, wheelbase stretch, roof height, hood length, rear haunch flare,
+              spoiler height and pitch, ride height, track poke, wheel diameter, camber angle, and
+              per-build clearcoat, metallic, roughness, and glass opacity overrides.
+            </p>
+          </div>
+          <div>
+            <h3 className="mb-1 text-sm font-semibold text-white">CAD &amp; Inspection</h3>
+            <p>
+              Toggle live mesh wireframe topology, X-Ray ghost bodywork to expose the interior
+              cockpit, an exploded assembly slider (0–100%), and metric L × W × H millimeter
+              blueprint callouts.
+            </p>
+          </div>
+          <div>
+            <h3 className="mb-1 text-sm font-semibold text-white">.GLB / .OBJ Export &amp; Import</h3>
+            <p>
+              Export builds to binary <code>.GLB</code> or Wavefront <code>.OBJ</code> for Blender,
+              CAD, or slicers. Import self-contained local <code>.GLB</code> / <code>.GLTF</code>{' '}
+              files (up to 25 MB, validated magic bytes, external URIs blocked) for live finish testing.
+            </p>
+          </div>
         </div>
       </section>
 

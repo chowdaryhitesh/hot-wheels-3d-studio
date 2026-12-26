@@ -26,6 +26,13 @@ function generateId(): string {
   return `design-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
+function cloneConfig(config: CarConfig): CarConfig {
+  return {
+    ...config,
+    ...(config.sculpt ? { sculpt: { ...config.sculpt } } : {}),
+  };
+}
+
 function configsEqual(a: CarConfig, b: CarConfig): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
@@ -47,6 +54,7 @@ export interface StudioState {
   designsLoaded: boolean;
   storageBackend: StorageBackend;
   toastMessage: string | null;
+  toastId: number;
   inspection: StudioInspectionState;
   importedModel: ImportedModelState | null;
 
@@ -82,8 +90,8 @@ export interface StudioState {
 const initialModel = CAR_MODEL_MAP.sports;
 
 export const useStudioStore = create<StudioState>((set, get) => ({
-  currentConfig: { ...initialModel.defaultConfig },
-  baselineConfig: { ...initialModel.defaultConfig },
+  currentConfig: cloneConfig(initialModel.defaultConfig),
+  baselineConfig: cloneConfig(initialModel.defaultConfig),
   designName: 'Crimson Apex GT-R',
   editingDesignId: null,
   historyPast: [],
@@ -98,6 +106,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   designsLoaded: false,
   storageBackend: 'indexeddb',
   toastMessage: null,
+  toastId: 0,
   inspection: {
     wireframe: false,
     xray: false,
@@ -108,11 +117,11 @@ export const useStudioStore = create<StudioState>((set, get) => ({
 
   updateConfig: (patch) => {
     const prev = get().currentConfig;
-    const next: CarConfig = { ...prev, ...patch };
+    const next: CarConfig = cloneConfig({ ...prev, ...patch });
     if (configsEqual(prev, next)) return;
     set((state) => ({
       currentConfig: next,
-      historyPast: [...state.historyPast.slice(-(MAX_HISTORY - 1)), prev],
+      historyPast: [...state.historyPast.slice(-(MAX_HISTORY - 1)), cloneConfig(prev)],
       historyFuture: [],
     }));
   },
@@ -124,7 +133,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     if (configsEqual(prev, next)) return;
     set((state) => ({
       currentConfig: next,
-      historyPast: [...state.historyPast.slice(-(MAX_HISTORY - 1)), prev],
+      historyPast: [...state.historyPast.slice(-(MAX_HISTORY - 1)), cloneConfig(prev)],
       historyFuture: [],
     }));
   },
@@ -135,7 +144,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     if (configsEqual(prev, next)) return;
     set((state) => ({
       currentConfig: next,
-      historyPast: [...state.historyPast.slice(-(MAX_HISTORY - 1)), prev],
+      historyPast: [...state.historyPast.slice(-(MAX_HISTORY - 1)), cloneConfig(prev)],
       historyFuture: [],
     }));
   },
@@ -161,15 +170,15 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     const prev = get().currentConfig;
     const meta = CAR_MODEL_MAP[model];
     const next: CarConfig = applyDefaults
-      ? { ...meta.defaultConfig }
-      : { ...prev, model };
+      ? cloneConfig(meta.defaultConfig)
+      : cloneConfig({ ...prev, model });
     if (configsEqual(prev, next)) return;
     set((state) => ({
       currentConfig: next,
-      baselineConfig: applyDefaults ? { ...meta.defaultConfig } : state.baselineConfig,
+      baselineConfig: applyDefaults ? cloneConfig(meta.defaultConfig) : state.baselineConfig,
       designName: applyDefaults ? `Custom ${meta.name}` : state.designName,
       editingDesignId: applyDefaults ? null : state.editingDesignId,
-      historyPast: [...state.historyPast.slice(-(MAX_HISTORY - 1)), prev],
+      historyPast: [...state.historyPast.slice(-(MAX_HISTORY - 1)), cloneConfig(prev)],
       historyFuture: [],
     }));
   },
@@ -181,9 +190,9 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     if (historyPast.length === 0) return;
     const previous = historyPast[historyPast.length - 1];
     set({
-      currentConfig: previous,
+      currentConfig: cloneConfig(previous),
       historyPast: historyPast.slice(0, -1),
-      historyFuture: [currentConfig, ...historyFuture.slice(0, MAX_HISTORY - 1)],
+      historyFuture: [cloneConfig(currentConfig), ...historyFuture.slice(0, MAX_HISTORY - 1)],
     });
   },
 
@@ -192,38 +201,38 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     if (historyFuture.length === 0) return;
     const next = historyFuture[0];
     set({
-      currentConfig: next,
-      historyPast: [...historyPast.slice(-(MAX_HISTORY - 1)), currentConfig],
+      currentConfig: cloneConfig(next),
+      historyPast: [...historyPast.slice(-(MAX_HISTORY - 1)), cloneConfig(currentConfig)],
       historyFuture: historyFuture.slice(1),
     });
   },
 
   randomize: () => {
     const prev = get().currentConfig;
-    const next = createRandomConfig();
+    const next = cloneConfig(createRandomConfig());
     const modelName = CAR_MODEL_MAP[next.model].name;
     set((state) => ({
       currentConfig: next,
       designName: `Custom ${modelName} #${next.decalNumber}`,
-      historyPast: [...state.historyPast.slice(-(MAX_HISTORY - 1)), prev],
+      historyPast: [...state.historyPast.slice(-(MAX_HISTORY - 1)), cloneConfig(prev)],
       historyFuture: [],
     }));
   },
 
   resetConfig: () => {
     const prev = get().currentConfig;
-    const defaults = { ...CAR_MODEL_MAP[prev.model].defaultConfig };
+    const defaults = cloneConfig(CAR_MODEL_MAP[prev.model].defaultConfig);
     set((state) => ({
       currentConfig: defaults,
-      baselineConfig: defaults,
+      baselineConfig: cloneConfig(defaults),
       compareMode: false,
-      historyPast: [...state.historyPast.slice(-(MAX_HISTORY - 1)), prev],
+      historyPast: [...state.historyPast.slice(-(MAX_HISTORY - 1)), cloneConfig(prev)],
       historyFuture: [],
     }));
   },
 
   setBaselineToCurrent: () => {
-    set((state) => ({ baselineConfig: { ...state.currentConfig } }));
+    set((state) => ({ baselineConfig: cloneConfig(state.currentConfig) }));
   },
 
   setCompareMode: (enabled) => set({ compareMode: enabled }),
@@ -239,7 +248,11 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   setAutoRotate: (enabled) => set({ autoRotate: enabled }),
   setTransparentExport: (enabled) => set({ transparentExport: enabled }),
   setFullscreen: (enabled) => set({ isFullscreen: enabled }),
-  showToast: (msg) => set({ toastMessage: msg }),
+  showToast: (msg) =>
+    set((state) => ({
+      toastMessage: msg,
+      toastId: msg === null ? state.toastId : state.toastId + 1,
+    })),
 
   hydrateDesigns: async () => {
     const { designs, backend } = await loadAllDesigns();
@@ -262,7 +275,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     const record: SavedDesign = {
       id: existing ? existing.id : generateId(),
       name: trimmedName,
-      config: { ...currentConfig },
+      config: cloneConfig(currentConfig),
       thumbnail: thumbnail || existing?.thumbnail || '',
       createdAt: existing ? existing.createdAt : now,
       updatedAt: now,
@@ -278,7 +291,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       editingDesignId: record.id,
       designName: record.name,
       storageBackend: backend,
-      baselineConfig: { ...currentConfig },
+      baselineConfig: cloneConfig(currentConfig),
     });
     return record;
   },
@@ -288,12 +301,12 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     if (!found) return null;
     const prev = get().currentConfig;
     set((state) => ({
-      currentConfig: { ...found.config },
-      baselineConfig: { ...found.config },
+      currentConfig: cloneConfig(found.config),
+      baselineConfig: cloneConfig(found.config),
       designName: found.name,
       editingDesignId: found.id,
       compareMode: false,
-      historyPast: [...state.historyPast.slice(-(MAX_HISTORY - 1)), prev],
+      historyPast: [...state.historyPast.slice(-(MAX_HISTORY - 1)), cloneConfig(prev)],
       historyFuture: [],
     }));
     return found;
@@ -306,7 +319,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     const copy: SavedDesign = {
       id: generateId(),
       name: `${found.name} (Copy)`,
-      config: { ...found.config },
+      config: cloneConfig(found.config),
       thumbnail: found.thumbnail,
       createdAt: now,
       updatedAt: now,
@@ -354,17 +367,17 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       {
         name: 'Monza Midnight GT-R',
         offsetMin: 5,
-        config: { ...CAR_MODELS[0].defaultConfig },
+        config: cloneConfig(CAR_MODELS[0].defaultConfig),
       },
       {
         name: 'Solar Flare V8 Titan',
         offsetMin: 25,
-        config: { ...CAR_MODELS[1].defaultConfig },
+        config: cloneConfig(CAR_MODELS[1].defaultConfig),
       },
       {
         name: 'Cobalt Aero Valkyrie',
         offsetMin: 60,
-        config: { ...CAR_MODELS[2].defaultConfig },
+        config: cloneConfig(CAR_MODELS[2].defaultConfig),
       },
     ];
 

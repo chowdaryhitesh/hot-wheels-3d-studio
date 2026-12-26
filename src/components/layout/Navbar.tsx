@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { Bookmark, CarFront, Home, Info, Menu, X } from 'lucide-react';
 import { useStudioStore } from '../../store/useStudioStore';
 
@@ -34,6 +34,8 @@ export const BrandLogo: React.FC = () => (
 export const Navbar: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const savedCount = useStudioStore((s) => s.savedDesigns.length);
+  const location = useLocation();
+  const isStudio = location.pathname === '/studio';
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#090a0f]/92 backdrop-blur-md">
@@ -72,15 +74,17 @@ export const Navbar: React.FC = () => {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-3 md:flex">
-          <NavLink
-            to="/studio"
-            className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#e6192e] to-[#bf1224] px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-[#e6192e]/25 transition hover:from-[#ff2a3c] hover:to-[#d91628]"
-          >
-            <CarFront className="h-4 w-4" />
-            Launch Studio
-          </NavLink>
-        </div>
+        {!isStudio && (
+          <div className="hidden items-center gap-3 md:flex">
+            <NavLink
+              to="/studio"
+              className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-[#e6192e] to-[#bf1224] px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-[#e6192e]/25 transition hover:from-[#ff2a3c] hover:to-[#d91628]"
+            >
+              <CarFront className="h-4 w-4" />
+              Launch Studio
+            </NavLink>
+          </div>
+        )}
 
         {/* Mobile menu button */}
         <button

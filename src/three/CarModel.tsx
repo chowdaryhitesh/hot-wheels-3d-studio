@@ -10,6 +10,7 @@ import {
   buildCurvedWindshieldGeometry,
   buildLoftedBodyGeometry,
   buildLoftedCabinGeometry,
+  computeCamberWheelCenterY,
 } from './automotiveLoft';
 import { CAR_BLUEPRINTS } from './carBlueprints';
 import { buildDecalTextures, disposeDecalTextures } from './decalTextures';
@@ -48,14 +49,17 @@ export const CarModel: React.FC<CarModelProps> = ({
     const hoodScale = sculpt.hoodLengthScale;
     const haunchScale = sculpt.haunchFlareScale;
 
+    // Continuous piecewise-linear hinge at z = 0.65 keeps hood, front fender, arch, axle, and nose aligned
+    const hoodHingeZ = 0.65;
+    const mapZ = (z: number) =>
+      z <= hoodHingeZ ? z * wbScale : (hoodHingeZ + (z - hoodHingeZ) * hoodScale) * wbScale;
+
     const mapBody = bp.bodyStations.map((st) => {
       const isRearHaunch = st.z < -0.6;
-      const isFrontHood = st.z > 0.65;
       const flare = isRearHaunch ? haunchScale : 1;
-      const zScaled = st.z * wbScale * (isFrontHood ? hoodScale : 1);
       return {
         ...st,
-        z: zScaled,
+        z: mapZ(st.z),
         bottomW: st.bottomW * wScale,
         midW: st.midW * wScale * flare,
         shoulderW: st.shoulderW * wScale * (isRearHaunch ? Math.sqrt(flare) : 1),
@@ -76,60 +80,65 @@ export const CarModel: React.FC<CarModelProps> = ({
 
     const arches = bp.arches.map((a) => ({
       ...a,
-      centerZ: a.centerZ * wbScale,
+      centerZ: mapZ(a.centerZ),
       radius: a.radius * sculpt.wheelScale,
       carveDepth: (a.carveDepth ?? 0.62) * wScale,
     }));
+
+    const archFrontX = bp.trackFrontX * wScale;
+    const archRearX = bp.trackRearX * wScale * haunchScale;
 
     return {
       ...bp,
       bodyStations: mapBody,
       cabinStations: mapCabin,
       arches,
-      frontAxleZ: bp.frontAxleZ * wbScale,
-      rearAxleZ: bp.rearAxleZ * wbScale,
-      lengthMinZ: bp.lengthMinZ * wbScale,
-      lengthMaxZ: bp.lengthMaxZ * wbScale * hoodScale,
+      frontAxleZ: mapZ(bp.frontAxleZ),
+      rearAxleZ: mapZ(bp.rearAxleZ),
+      lengthMinZ: mapZ(bp.lengthMinZ),
+      lengthMaxZ: mapZ(bp.lengthMaxZ),
       frontWheelRadius: bp.frontWheelRadius * sculpt.wheelScale,
       rearWheelRadius: bp.rearWheelRadius * sculpt.wheelScale,
       frontWheelWidth: bp.frontWheelWidth * (0.9 + sculpt.wheelScale * 0.1),
       rearWheelWidth: bp.rearWheelWidth * (0.9 + sculpt.wheelScale * 0.1),
-      trackFrontX: bp.trackFrontX * wScale + sculpt.trackOffset,
-      trackRearX: bp.trackRearX * wScale * haunchScale + sculpt.trackOffset,
+      archFrontX,
+      archRearX,
+      trackFrontX: archFrontX + sculpt.trackOffset,
+      trackRearX: archRearX + sculpt.trackOffset,
       headlightPos: {
         ...bp.headlightPos,
         x: bp.headlightPos.x * wScale,
-        z: bp.headlightPos.z * wbScale * hoodScale,
+        z: mapZ(bp.headlightPos.z),
       },
       taillightPos: {
         ...bp.taillightPos,
         x: bp.taillightPos.x * wScale * Math.sqrt(haunchScale),
-        z: bp.taillightPos.z * wbScale,
+        z: mapZ(bp.taillightPos.z),
       },
       grillePos: {
         ...bp.grillePos,
         w: bp.grillePos.w * wScale,
-        z: bp.grillePos.z * wbScale * hoodScale,
+        z: mapZ(bp.grillePos.z),
       },
       mirrorPos: {
         ...bp.mirrorPos,
         x: bp.mirrorPos.x * wScale,
-        z: bp.mirrorPos.z * wbScale,
+        z: mapZ(bp.mirrorPos.z),
       },
       spoilerAnchor: {
         ...bp.spoilerAnchor,
-        z: bp.spoilerAnchor.z * wbScale,
+        z: mapZ(bp.spoilerAnchor.z),
         width: bp.spoilerAnchor.width * wScale * Math.sqrt(haunchScale),
       },
       frontBumperAnchor: {
         ...bp.frontBumperAnchor,
-        z: bp.frontBumperAnchor.z * wbScale * hoodScale,
+        z: mapZ(bp.frontBumperAnchor.z),
         width: bp.frontBumperAnchor.width * wScale,
       },
       sideSkirtAnchor: {
         ...bp.sideSkirtAnchor,
-        zRear: bp.sideSkirtAnchor.zRear * wbScale,
-        zFront: bp.sideSkirtAnchor.zFront * wbScale,
+        zRear: mapZ(bp.sideSkirtAnchor.zRear),
+        zFront: mapZ(bp.sideSkirtAnchor.zFront),
         xOffset: bp.sideSkirtAnchor.xOffset * wScale,
       },
       roofAnchor: {
@@ -141,12 +150,12 @@ export const CarModel: React.FC<CarModelProps> = ({
       },
       sideDecal: {
         ...bp.sideDecal,
-        zRear: bp.sideDecal.zRear * wbScale,
-        zFront: bp.sideDecal.zFront * wbScale,
+        zRear: mapZ(bp.sideDecal.zRear),
+        zFront: mapZ(bp.sideDecal.zFront),
       },
       hoodDecal: {
-        zStart: bp.hoodDecal.zStart * wbScale,
-        zEnd: bp.hoodDecal.zEnd * wbScale * hoodScale,
+        zStart: mapZ(bp.hoodDecal.zStart),
+        zEnd: mapZ(bp.hoodDecal.zEnd),
         width: bp.hoodDecal.width * wScale,
       },
       roofDecal: {
@@ -155,8 +164,8 @@ export const CarModel: React.FC<CarModelProps> = ({
         width: bp.roofDecal.width * wScale,
       },
       deckDecal: {
-        zStart: bp.deckDecal.zStart * wbScale,
-        zEnd: bp.deckDecal.zEnd * wbScale,
+        zStart: mapZ(bp.deckDecal.zStart),
+        zEnd: mapZ(bp.deckDecal.zEnd),
         width: bp.deckDecal.width * wScale,
       },
     };
@@ -292,9 +301,17 @@ export const CarModel: React.FC<CarModelProps> = ({
   const doorHandleY = sculptedBp.sideDecal.yTop + 0.02;
   const bPillarZ = (sculptedBp.cabinStations[1].z + sculptedBp.cabinStations[2].z) * 0.42;
   const camberRad = (sculpt.wheelCamberDeg * Math.PI) / 180;
-  // Slightly compensate tire center Y for camber so bottoms kiss y = 0 cleanly
-  const camberLiftF = Math.abs(Math.sin(camberRad)) * sculptedBp.frontWheelWidth * 0.45;
-  const camberLiftR = Math.abs(Math.sin(camberRad)) * sculptedBp.rearWheelWidth * 0.45;
+  // Lift tire center for camber so lowest tire edge rests cleanly on y = 0: R*cos(|θ|) + (W/2)*sin(|θ|)
+  const wheelCenterYF = computeCamberWheelCenterY(
+    sculptedBp.frontWheelRadius,
+    sculptedBp.frontWheelWidth,
+    sculpt.wheelCamberDeg,
+  );
+  const wheelCenterYR = computeCamberWheelCenterY(
+    sculptedBp.rearWheelRadius,
+    sculptedBp.rearWheelWidth,
+    sculpt.wheelCamberDeg,
+  );
 
   return (
     <group name={`car-${sculptedBp.id}`}>
@@ -302,12 +319,12 @@ export const CarModel: React.FC<CarModelProps> = ({
       <group position={[0, sculpt.rideHeightOffset + expBodyY, 0]} name="chassis-assembly">
         <mesh geometry={geometries.body} material={bodyMaterial} castShadow receiveShadow />
 
-        {/* Precision CNC Wheel-Arch Lip Collars (eliminates jagged curved-grid edges!) */}
+        {/* Precision CNC Wheel-Arch Lip Collars (fixed to body width, unaffected by wheel trackOffset) */}
         {[-1, 1].map((s) => (
           <React.Fragment key={`arch-collar-${s}`}>
             <mesh
               position={[
-                s * (sculptedBp.trackFrontX + 0.02),
+                s * (sculptedBp.archFrontX + 0.02),
                 sculptedBp.frontWheelRadius,
                 sculptedBp.frontAxleZ,
               ]}
@@ -319,7 +336,7 @@ export const CarModel: React.FC<CarModelProps> = ({
             </mesh>
             <mesh
               position={[
-                s * (sculptedBp.trackRearX + 0.02),
+                s * (sculptedBp.archRearX + 0.02),
                 sculptedBp.rearWheelRadius,
                 sculptedBp.rearAxleZ,
               ]}
@@ -332,12 +349,12 @@ export const CarModel: React.FC<CarModelProps> = ({
           </React.Fragment>
         ))}
 
-        {/* Inner Dark Wheel-Well Tubs */}
+        {/* Inner Dark Wheel-Well Tubs (fixed to body width, unaffected by wheel trackOffset) */}
         {[-1, 1].map((s) => (
           <React.Fragment key={`well-${s}`}>
             <mesh
               position={[
-                s * (sculptedBp.trackFrontX - sculptedBp.frontWheelWidth * 0.48),
+                s * (sculptedBp.archFrontX - sculptedBp.frontWheelWidth * 0.48),
                 sculptedBp.frontWheelRadius,
                 sculptedBp.frontAxleZ,
               ]}
@@ -359,7 +376,7 @@ export const CarModel: React.FC<CarModelProps> = ({
             </mesh>
             <mesh
               position={[
-                s * (sculptedBp.trackRearX - sculptedBp.rearWheelWidth * 0.48),
+                s * (sculptedBp.archRearX - sculptedBp.rearWheelWidth * 0.48),
                 sculptedBp.rearWheelRadius,
                 sculptedBp.rearAxleZ,
               ]}
@@ -799,7 +816,7 @@ export const CarModel: React.FC<CarModelProps> = ({
               depthWrite={false}
               polygonOffset
               polygonOffsetFactor={-3}
-              roughness={0.22}
+              roughness={config.paintFinish === 'matte' ? 0.72 : 0.22}
             />
           </mesh>
         )}
@@ -869,7 +886,7 @@ export const CarModel: React.FC<CarModelProps> = ({
               depthWrite={false}
               polygonOffset
               polygonOffsetFactor={-3}
-              roughness={0.22}
+              roughness={config.paintFinish === 'matte' ? 0.72 : 0.22}
             />
           </mesh>
         )}
@@ -934,16 +951,16 @@ export const CarModel: React.FC<CarModelProps> = ({
 
       {/* 4 Precision Concave Forged Wheels (live Scale, Track Offset, Camber, and Exploded View!) */}
       <group name="wheels-assembly">
-        <group position={[sculptedBp.trackFrontX + expWheelX, sculptedBp.frontWheelRadius - camberLiftF, sculptedBp.frontAxleZ]} rotation={[0, 0, -camberRad]}>
+        <group position={[sculptedBp.trackFrontX + expWheelX, wheelCenterYF, sculptedBp.frontAxleZ]} rotation={[0, 0, -camberRad]}>
           <WheelAssembly style={config.wheelStyle} radius={sculptedBp.frontWheelRadius} width={sculptedBp.frontWheelWidth} side={1} position={[0, 0, 0]} />
         </group>
-        <group position={[-(sculptedBp.trackFrontX + expWheelX), sculptedBp.frontWheelRadius - camberLiftF, sculptedBp.frontAxleZ]} rotation={[0, 0, camberRad]}>
+        <group position={[-(sculptedBp.trackFrontX + expWheelX), wheelCenterYF, sculptedBp.frontAxleZ]} rotation={[0, 0, camberRad]}>
           <WheelAssembly style={config.wheelStyle} radius={sculptedBp.frontWheelRadius} width={sculptedBp.frontWheelWidth} side={-1} position={[0, 0, 0]} />
         </group>
-        <group position={[sculptedBp.trackRearX + expWheelX, sculptedBp.rearWheelRadius - camberLiftR, sculptedBp.rearAxleZ]} rotation={[0, 0, -camberRad]}>
+        <group position={[sculptedBp.trackRearX + expWheelX, wheelCenterYR, sculptedBp.rearAxleZ]} rotation={[0, 0, -camberRad]}>
           <WheelAssembly style={config.wheelStyle} radius={sculptedBp.rearWheelRadius} width={sculptedBp.rearWheelWidth} side={1} position={[0, 0, 0]} />
         </group>
-        <group position={[-(sculptedBp.trackRearX + expWheelX), sculptedBp.rearWheelRadius - camberLiftR, sculptedBp.rearAxleZ]} rotation={[0, 0, camberRad]}>
+        <group position={[-(sculptedBp.trackRearX + expWheelX), wheelCenterYR, sculptedBp.rearAxleZ]} rotation={[0, 0, camberRad]}>
           <WheelAssembly style={config.wheelStyle} radius={sculptedBp.rearWheelRadius} width={sculptedBp.rearWheelWidth} side={-1} position={[0, 0, 0]} />
         </group>
       </group>

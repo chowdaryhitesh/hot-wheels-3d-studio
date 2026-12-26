@@ -52,10 +52,12 @@ const FEATURES = [
 export const HomePage: React.FC = () => {
   const navigate = useNavigate();
   const setModel = useStudioStore((s) => s.setModel);
+  const setImportedModel = useStudioStore((s) => s.setImportedModel);
   const savedCount = useStudioStore((s) => s.savedDesigns.length);
   const [heroModel, setHeroModel] = useState<CarModelId>('sports');
 
   const openInStudio = (id: CarModelId) => {
+    setImportedModel(null);
     setModel(id, true);
     navigate('/studio');
   };

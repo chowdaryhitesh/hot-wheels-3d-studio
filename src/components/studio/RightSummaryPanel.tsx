@@ -32,6 +32,7 @@ import {
 } from '../../data/catalog';
 import { useStudioStore } from '../../store/useStudioStore';
 import type { CameraPreset, ViewerCaptureHandle } from '../../types/car';
+import { validateImportedModelFile } from '../../three/modelIO';
 import { sanitizeFileName, triggerDataUrlDownload } from '../../utils/imageExport';
 
 const SHEET_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];
@@ -82,21 +83,27 @@ export const RightSummaryPanel: React.FC<RightSummaryPanelProps> = ({ captureRef
     }
   };
 
-  const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!/\.(glb|gltf)$/i.test(file.name)) {
-      showToast('Please select a .glb or .gltf 3D model file.');
-      return;
+    try {
+      const validationError = await validateImportedModelFile(file);
+      if (validationError) {
+        showToast(validationError);
+        return;
+      }
+      const url = URL.createObjectURL(file);
+      setImportedModel({
+        name: file.name,
+        url,
+        fileSizeBytes: file.size,
+      });
+      showToast(`Loaded "${file.name}" into 3D Studio`);
+    } catch {
+      showToast('Could not read the selected 3D model file.');
+    } finally {
+      e.target.value = '';
     }
-    const url = URL.createObjectURL(file);
-    setImportedModel({
-      name: file.name,
-      url,
-      fileSizeBytes: file.size,
-    });
-    showToast(`Loaded "${file.name}" into 3D Studio`);
-    e.target.value = '';
   };
 
   const modelMeta = CAR_MODEL_MAP[config.model];

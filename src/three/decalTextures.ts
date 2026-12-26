@@ -7,11 +7,12 @@ export interface DecalTextureSet {
   sideRightTexture: THREE.CanvasTexture | null;
 }
 
-function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] | null {
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
-  const ctx = canvas.getContext('2d')!;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
   ctx.clearRect(0, 0, w, h);
   return [canvas, ctx];
 }
@@ -77,7 +78,9 @@ function drawSideCanvas(
 
   const w = 1024;
   const h = 384;
-  const [canvas, ctx] = makeCanvas(w, h);
+  const created = makeCanvas(w, h);
+  if (!created) return null;
+  const [canvas, ctx] = created;
   const stroke = contrastStroke(color);
 
   if (hasGraphic) {
@@ -204,7 +207,9 @@ function drawTopCanvas(
 
   const w = 512;
   const h = 512;
-  const [canvas, ctx] = makeCanvas(w, h);
+  const created = makeCanvas(w, h);
+  if (!created) return null;
+  const [canvas, ctx] = created;
   const stroke = contrastStroke(color);
 
   if (type === 'stripes') {
