@@ -23,6 +23,9 @@ if (typeof window.matchMedia === 'undefined') {
   }));
 }
 
+// Avoid jsdom "Not implemented: HTMLCanvasElement.prototype.getContext" stderr noise
+HTMLCanvasElement.prototype.getContext = vi.fn().mockReturnValue(null);
+
 // Clear localStorage before each test
 beforeEach(() => {
   window.localStorage.clear();

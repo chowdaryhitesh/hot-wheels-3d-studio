@@ -1,68 +1,74 @@
 import * as THREE from 'three';
 import type { PaintFinish, WindowTint } from '../types/car';
+import { getProceduralTextures } from './proceduralTextures';
 
 export function createBodyMaterial(
   colorHex: string,
   finish: PaintFinish,
 ): THREE.MeshPhysicalMaterial {
   const color = new THREE.Color(colorHex);
+  const tex = getProceduralTextures();
 
   switch (finish) {
     case 'matte':
       return new THREE.MeshPhysicalMaterial({
         color,
-        metalness: 0.06,
-        roughness: 0.78,
-        clearcoat: 0.05,
-        clearcoatRoughness: 0.65,
-        envMapIntensity: 0.65,
+        metalness: 0.08,
+        roughness: 0.72,
+        clearcoat: 0.08,
+        clearcoatRoughness: 0.58,
+        envMapIntensity: 0.72,
       });
 
     case 'metallic':
       return new THREE.MeshPhysicalMaterial({
         color,
-        metalness: 0.76,
-        roughness: 0.26,
-        clearcoat: 0.92,
-        clearcoatRoughness: 0.11,
-        reflectivity: 0.95,
-        envMapIntensity: 1.35,
+        metalness: 0.82,
+        roughness: 0.24,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.08,
+        bumpMap: tex?.metallicFlakeBump ?? null,
+        bumpScale: 0.0028,
+        reflectivity: 0.98,
+        envMapIntensity: 1.55,
       });
 
     case 'chrome':
       return new THREE.MeshPhysicalMaterial({
         color: color.clone().lerp(new THREE.Color('#ffffff'), 0.28),
         metalness: 0.98,
-        roughness: 0.06,
+        roughness: 0.045,
         clearcoat: 1.0,
-        clearcoatRoughness: 0.03,
+        clearcoatRoughness: 0.025,
         reflectivity: 1.0,
-        envMapIntensity: 1.9,
+        envMapIntensity: 2.05,
       });
 
     case 'pearl':
       return new THREE.MeshPhysicalMaterial({
         color,
-        metalness: 0.42,
-        roughness: 0.2,
+        metalness: 0.48,
+        roughness: 0.16,
         clearcoat: 1.0,
-        clearcoatRoughness: 0.07,
-        iridescence: 0.9,
-        iridescenceIOR: 1.45,
-        iridescenceThicknessRange: [120, 480],
-        envMapIntensity: 1.45,
+        clearcoatRoughness: 0.055,
+        bumpMap: tex?.metallicFlakeBump ?? null,
+        bumpScale: 0.002,
+        iridescence: 0.95,
+        iridescenceIOR: 1.48,
+        iridescenceThicknessRange: [140, 500],
+        envMapIntensity: 1.6,
       });
 
     case 'glossy':
     default:
       return new THREE.MeshPhysicalMaterial({
         color,
-        metalness: 0.18,
-        roughness: 0.18,
+        metalness: 0.22,
+        roughness: 0.14,
         clearcoat: 1.0,
-        clearcoatRoughness: 0.05,
-        reflectivity: 0.92,
-        envMapIntensity: 1.25,
+        clearcoatRoughness: 0.04,
+        reflectivity: 0.96,
+        envMapIntensity: 1.4,
       });
   }
 }
@@ -71,117 +77,200 @@ export function createWindowMaterial(tint: WindowTint): THREE.MeshPhysicalMateri
   switch (tint) {
     case 'transparent':
       return new THREE.MeshPhysicalMaterial({
-        color: '#b8d0e8',
-        metalness: 0.05,
-        roughness: 0.06,
-        transmission: 0.72,
+        color: '#bdd4eb',
+        metalness: 0.08,
+        roughness: 0.04,
         transparent: true,
-        opacity: 0.42,
-        ior: 1.5,
-        reflectivity: 0.9,
-        envMapIntensity: 1.4,
+        opacity: 0.34,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.02,
+        reflectivity: 0.95,
+        envMapIntensity: 1.65,
         depthWrite: false,
+        side: THREE.DoubleSide,
       });
 
     case 'blue':
       return new THREE.MeshPhysicalMaterial({
         color: '#1b559e',
-        metalness: 0.2,
-        roughness: 0.07,
+        metalness: 0.24,
+        roughness: 0.05,
         transparent: true,
-        opacity: 0.72,
+        opacity: 0.68,
         clearcoat: 1.0,
-        clearcoatRoughness: 0.04,
-        reflectivity: 0.95,
-        envMapIntensity: 1.5,
+        clearcoatRoughness: 0.03,
+        reflectivity: 0.98,
+        envMapIntensity: 1.75,
+        side: THREE.DoubleSide,
       });
 
     case 'black':
       return new THREE.MeshPhysicalMaterial({
-        color: '#090a0d',
-        metalness: 0.35,
-        roughness: 0.05,
+        color: '#07080b',
+        metalness: 0.38,
+        roughness: 0.04,
         clearcoat: 1.0,
-        clearcoatRoughness: 0.03,
+        clearcoatRoughness: 0.02,
         reflectivity: 1.0,
-        envMapIntensity: 1.65,
+        envMapIntensity: 1.85,
+        side: THREE.DoubleSide,
       });
 
     case 'dark':
     default:
       return new THREE.MeshPhysicalMaterial({
-        color: '#161b24',
-        metalness: 0.18,
-        roughness: 0.06,
+        color: '#11161e',
+        metalness: 0.22,
+        roughness: 0.045,
         transparent: true,
-        opacity: 0.82,
+        opacity: 0.78,
         clearcoat: 1.0,
-        clearcoatRoughness: 0.04,
-        reflectivity: 0.95,
-        envMapIntensity: 1.5,
+        clearcoatRoughness: 0.03,
+        reflectivity: 0.98,
+        envMapIntensity: 1.75,
+        side: THREE.DoubleSide,
       });
   }
 }
 
-export const SHARED_MATERIALS = {
-  carbon: new THREE.MeshStandardMaterial({
-    color: '#1a1c22',
-    metalness: 0.25,
-    roughness: 0.42,
-  }),
-  trimBlack: new THREE.MeshStandardMaterial({
-    color: '#121318',
-    metalness: 0.12,
-    roughness: 0.62,
-  }),
-  glossBlack: new THREE.MeshPhysicalMaterial({
-    color: '#0d0e12',
-    metalness: 0.25,
-    roughness: 0.15,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.06,
-  }),
-  chrome: new THREE.MeshStandardMaterial({
-    color: '#e5e9f0',
-    metalness: 0.96,
-    roughness: 0.08,
-    envMapIntensity: 1.7,
-  }),
-  gunmetal: new THREE.MeshStandardMaterial({
-    color: '#4f5666',
-    metalness: 0.82,
-    roughness: 0.28,
-  }),
-  tireRubber: new THREE.MeshStandardMaterial({
-    color: '#141518',
-    metalness: 0.04,
-    roughness: 0.88,
-    side: THREE.DoubleSide,
-  }),
-  interiorDark: new THREE.MeshStandardMaterial({
-    color: '#191b22',
-    metalness: 0.05,
-    roughness: 0.82,
-  }),
-  interiorAccent: new THREE.MeshStandardMaterial({
-    color: '#b51727',
-    metalness: 0.08,
-    roughness: 0.65,
-  }),
-  brakeRotor: new THREE.MeshStandardMaterial({
-    color: '#7c828f',
-    metalness: 0.88,
-    roughness: 0.34,
-  }),
-  caliperRed: new THREE.MeshStandardMaterial({
-    color: '#d91628',
-    metalness: 0.45,
-    roughness: 0.28,
-  }),
-  wheelWell: new THREE.MeshStandardMaterial({
-    color: '#07080a',
-    metalness: 0.0,
-    roughness: 0.95,
-    side: THREE.DoubleSide,
-  }),
-};
+let cachedShared: ReturnType<typeof createSharedMaterials> | null = null;
+
+function createSharedMaterials() {
+  const tex = getProceduralTextures();
+  return {
+    carbon: new THREE.MeshPhysicalMaterial({
+      color: '#d4d8df',
+      map: tex?.carbonMap ?? null,
+      bumpMap: tex?.carbonBump ?? null,
+      bumpScale: 0.008,
+      metalness: 0.35,
+      roughness: 0.28,
+      clearcoat: 0.75,
+      clearcoatRoughness: 0.14,
+    }),
+    grille: new THREE.MeshStandardMaterial({
+      color: '#ffffff',
+      map: tex?.grilleMap ?? null,
+      bumpMap: tex?.grilleAlpha ?? null,
+      bumpScale: 0.025,
+      metalness: 0.45,
+      roughness: 0.55,
+    }),
+    trimBlack: new THREE.MeshStandardMaterial({
+      color: '#13151a',
+      metalness: 0.16,
+      roughness: 0.58,
+    }),
+    glossBlack: new THREE.MeshPhysicalMaterial({
+      color: '#0b0c10',
+      metalness: 0.3,
+      roughness: 0.11,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+      side: THREE.DoubleSide,
+    }),
+    chrome: new THREE.MeshStandardMaterial({
+      color: '#ebeff5',
+      metalness: 0.98,
+      roughness: 0.06,
+      envMapIntensity: 1.9,
+      side: THREE.DoubleSide,
+    }),
+    gunmetal: new THREE.MeshStandardMaterial({
+      color: '#4e5563',
+      metalness: 0.86,
+      roughness: 0.22,
+      envMapIntensity: 1.5,
+      side: THREE.DoubleSide,
+    }),
+    tireRubber: new THREE.MeshStandardMaterial({
+      color: '#16171a',
+      bumpMap: tex?.tireTreadBump ?? null,
+      bumpScale: 0.02,
+      metalness: 0.05,
+      roughness: 0.86,
+      side: THREE.DoubleSide,
+    }),
+    tireSidewall: new THREE.MeshStandardMaterial({
+      color: '#181a1f',
+      metalness: 0.04,
+      roughness: 0.78,
+      side: THREE.DoubleSide,
+    }),
+    interiorLeather: new THREE.MeshStandardMaterial({
+      color: '#1e2026',
+      metalness: 0.08,
+      roughness: 0.68,
+    }),
+    interiorAccent: new THREE.MeshStandardMaterial({
+      color: '#b51828',
+      metalness: 0.1,
+      roughness: 0.55,
+    }),
+    brakeRotor: new THREE.MeshStandardMaterial({
+      color: '#e5e7eb',
+      map: tex?.rotorMap ?? null,
+      bumpMap: tex?.rotorMap ?? null,
+      bumpScale: 0.015,
+      metalness: 0.88,
+      roughness: 0.32,
+    }),
+    caliperRed: new THREE.MeshPhysicalMaterial({
+      color: '#dc1a2d',
+      metalness: 0.45,
+      roughness: 0.2,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.06,
+    }),
+    caliperGold: new THREE.MeshPhysicalMaterial({
+      color: '#d49d2a',
+      metalness: 0.72,
+      roughness: 0.24,
+      clearcoat: 0.9,
+      clearcoatRoughness: 0.08,
+    }),
+    headlightGlass: new THREE.MeshPhysicalMaterial({
+      color: '#f0f7ff',
+      metalness: 0.05,
+      roughness: 0.03,
+      transparent: true,
+      opacity: 0.28,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.02,
+      envMapIntensity: 1.8,
+      depthWrite: false,
+    }),
+    wheelWell: new THREE.MeshStandardMaterial({
+      color: '#050608',
+      metalness: 0.0,
+      roughness: 0.98,
+      side: THREE.DoubleSide,
+    }),
+    licensePlate: new THREE.MeshStandardMaterial({
+      map: tex?.plateMap ?? null,
+      color: tex?.plateMap ? '#ffffff' : '#1f232d',
+      metalness: 0.25,
+      roughness: 0.4,
+    }),
+    dashScreen: new THREE.MeshStandardMaterial({
+      map: tex?.dashScreenMap ?? null,
+      emissiveMap: tex?.dashScreenMap ?? null,
+      emissive: '#ffffff',
+      emissiveIntensity: 0.85,
+      roughness: 0.15,
+    }),
+  };
+}
+
+export function getSharedMaterials() {
+  if (!cachedShared) {
+    cachedShared = createSharedMaterials();
+  }
+  return cachedShared;
+}
+
+export const SHARED_MATERIALS = new Proxy({} as ReturnType<typeof createSharedMaterials>, {
+  get(_target, prop: keyof ReturnType<typeof createSharedMaterials>) {
+    return getSharedMaterials()[prop];
+  },
+});

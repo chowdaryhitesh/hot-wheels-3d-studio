@@ -22,7 +22,7 @@ An interactive 3D miniature die-cast car customization studio built with React, 
 
 ## Features
 
-- **6 Original Procedural 3D Car Models**: Sculpted spline-extruded bodies with real wheel-arch cutouts, fender flares, tumblehome greenhouses, recessed inner wheel wells, bucket seats, dashboards, steering wheels, side mirrors, grilles, exhausts, and rear diffusers.
+- **6 Original Lofted 3D Car Models**: Compound-curved multi-station Catmull-Rom surface lofts with feathered recessed wheel arches, wrap-around curved windshields and side glass, interior leather bucket seats with headrests and digital gauge cluster, flush door handles, fuel filler cap, wipers, sculpted teardrop side mirrors, recessed honeycomb grilles, multi-element LED projectors with clear polycarbonate covers, carbon rear diffusers, and hollow chrome exhausts ([automotiveLoft.ts](src/three/automotiveLoft.ts), [carBlueprints.ts](src/three/carBlueprints.ts), [proceduralTextures.ts](src/three/proceduralTextures.ts)).
   - **Apex GT-R** (Sports Car)
   - **V8 Titan** (Muscle Car)
   - **Valkyrie X** (Supercar)

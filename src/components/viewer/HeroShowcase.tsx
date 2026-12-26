@@ -18,7 +18,7 @@ export const HeroShowcase: React.FC<HeroShowcaseProps> = ({ config }) => {
         <Canvas
           shadows
           dpr={[1, 2]}
-          camera={{ position: [4.95, 2.15, 4.75], fov: 36, near: 0.1, far: 60 }}
+          camera={{ position: [4.85, 2.05, 4.65], fov: 35, near: 0.1, far: 60 }}
           gl={{
             antialias: true,
             preserveDrawingBuffer: true,

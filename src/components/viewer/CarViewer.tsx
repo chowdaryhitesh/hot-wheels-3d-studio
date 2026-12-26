@@ -1,10 +1,16 @@
 import React, { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-three/drei';
+import {
+  ContactShadows,
+  Environment,
+  Lightformer,
+  MeshReflectorMaterial,
+  OrbitControls,
+} from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { CarModel } from '../../three/CarModel';
-import { CAR_SPECS } from '../../three/carSpecs';
+import { CAR_BLUEPRINTS } from '../../three/carBlueprints';
 import type { CameraPreset, CarConfig, ViewerCaptureHandle } from '../../types/car';
 import { composeContactSheet } from '../../utils/imageExport';
 import { StudioErrorBoundary } from './StudioErrorBoundary';
@@ -38,37 +44,55 @@ export const StudioStageFloor: React.FC<{ visible: boolean }> = ({ visible }) =>
   if (!visible) return null;
   return (
     <group name="studio-stage-floor">
-      {/* Main turntable disc */}
-      <mesh position={[0, -0.025, 0]} receiveShadow>
-        <cylinderGeometry args={[3.35, 3.48, 0.05, 64]} />
-        <meshStandardMaterial color="#12141b" metalness={0.55} roughness={0.34} />
+      {/* Glossy dark showroom turntable with real subtle reflections */}
+      <mesh position={[0, -0.002, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <circleGeometry args={[3.22, 72]} />
+        <MeshReflectorMaterial
+          mirror={0.42}
+          blur={[260, 80]}
+          resolution={512}
+          mixBlur={0.92}
+          mixStrength={0.75}
+          roughness={0.58}
+          depthScale={0.18}
+          minDepthThreshold={0.4}
+          maxDepthThreshold={1.2}
+          color="#13161e"
+          metalness={0.68}
+        />
+      </mesh>
+      {/* Turntable brushed plinth bevel */}
+      <mesh position={[0, -0.032, 0]} receiveShadow>
+        <cylinderGeometry args={[3.35, 3.52, 0.055, 72]} />
+        <meshStandardMaterial color="#0e1016" metalness={0.72} roughness={0.28} />
       </mesh>
       {/* Brushed outer rim ring */}
       <mesh position={[0, 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[3.22, 3.34, 64]} />
-        <meshStandardMaterial color="#2a2f3d" metalness={0.85} roughness={0.28} />
+        <ringGeometry args={[3.22, 3.35, 72]} />
+        <meshStandardMaterial color="#343b4b" metalness={0.92} roughness={0.22} />
       </mesh>
-      {/* Racing red accent halo */}
-      <mesh position={[0, 0.003, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[3.14, 3.19, 64]} />
+      {/* Racing red accent LED halo */}
+      <mesh position={[0, 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[3.16, 3.205, 72]} />
         <meshStandardMaterial
-          color="#e6192e"
-          emissive="#c41224"
-          emissiveIntensity={0.65}
-          roughness={0.3}
+          color="#ff2436"
+          emissive="#e6192e"
+          emissiveIntensity={1.15}
+          toneMapped={false}
+          roughness={0.2}
         />
       </mesh>
-      {/* Infinite dark studio cyclorama floor */}
-      <mesh position={[0, -0.052, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <circleGeometry args={[36, 64]} />
-        <meshStandardMaterial color="#0b0c11" metalness={0.18} roughness={0.82} />
+      {/* Seamless dark cyclorama studio floor */}
+      <mesh position={[0, -0.06, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <circleGeometry args={[38, 64]} />
+        <meshStandardMaterial color="#08090d" metalness={0.2} roughness={0.85} />
       </mesh>
       <ContactShadows
-        position={[0, 0.005, 0]}
-        opacity={0.68}
-        scale={10}
-        blur={2.1}
-        far={3.5}
+        position={[0, 0.006, 0]}
+        opacity={0.74}
+        scale={9.2}
+        blur={1.9}
+        far={3.4}
         resolution={512}
         color="#000000"
       />
@@ -78,71 +102,89 @@ export const StudioStageFloor: React.FC<{ visible: boolean }> = ({ visible }) =>
 
 export const StudioLighting: React.FC = () => (
   <>
-    <ambientLight intensity={0.42} color="#eef1f7" />
-    <hemisphereLight args={['#dce6ff', '#1c181a', 0.45]} />
+    <ambientLight intensity={0.28} color="#e8edf5" />
+    <hemisphereLight args={['#dce8ff', '#161316', 0.36]} />
     <directionalLight
-      position={[6.5, 9.5, 5.5]}
-      intensity={2.2}
-      color="#fffaf2"
+      position={[7, 10, 6]}
+      intensity={2.45}
+      color="#fffaf3"
       castShadow
       shadow-mapSize={[2048, 2048]}
-      shadow-camera-left={-4.5}
-      shadow-camera-right={4.5}
-      shadow-camera-top={4.5}
-      shadow-camera-bottom={-4.5}
+      shadow-camera-left={-4.6}
+      shadow-camera-right={4.6}
+      shadow-camera-top={4.6}
+      shadow-camera-bottom={-4.6}
       shadow-camera-near={1}
       shadow-camera-far={24}
-      shadow-bias={-0.0004}
+      shadow-bias={-0.0003}
+      shadow-normalBias={0.025}
     />
-    <directionalLight position={[-6, 4.5, -5.5]} intensity={1.15} color="#c7dcff" />
-    <pointLight position={[0, 2.2, -5.2]} intensity={14} distance={12} color="#ff2a3c" />
-    <pointLight position={[4.5, 1.8, 3.8]} intensity={6} distance={10} color="#ffffff" />
+    <directionalLight position={[-6.5, 4.8, -5.5]} intensity={1.35} color="#bcd4ff" />
+    <pointLight position={[0, 2.0, -5.4]} intensity={16} distance={13} color="#ff2436" />
+    <pointLight position={[4.8, 1.5, 4.2]} intensity={8} distance={11} color="#ffffff" />
 
-    <Environment resolution={256} frames={1} environmentIntensity={1.05}>
-      {/* Main overhead softbox */}
+    {/* Automotive Photography Light-Tunnel Softbox Rig */}
+    <Environment resolution={256} frames={1} environmentIntensity={1.2}>
+      {/* Twin long overhead LED light-tunnel strips */}
+      <Lightformer
+        form="rect"
+        intensity={4.2}
+        color="#ffffff"
+        position={[0, 6.8, 1.2]}
+        rotation={[Math.PI / 2, 0, 0]}
+        scale={[12, 1.35, 1]}
+      />
+      <Lightformer
+        form="rect"
+        intensity={3.6}
+        color="#f5f8ff"
+        position={[0, 6.8, -2.0]}
+        rotation={[Math.PI / 2, 0, 0]}
+        scale={[12, 0.9, 1]}
+      />
+      {/* Long side-horizon light ribbons carving door/fender highlight lines */}
+      <Lightformer
+        form="rect"
+        intensity={3.0}
+        color="#fff4e6"
+        position={[8, 2.2, 0.5]}
+        rotation={[0, -Math.PI / 2, 0]}
+        scale={[14, 0.9, 1]}
+      />
       <Lightformer
         form="rect"
         intensity={2.8}
-        color="#ffffff"
-        position={[0, 7, 0]}
-        rotation={[Math.PI / 2, 0, 0]}
-        scale={[10, 4.5, 1]}
+        color="#cde0ff"
+        position={[-8, 2.1, 0]}
+        rotation={[0, Math.PI / 2, 0]}
+        scale={[14, 0.95, 1]}
       />
-      {/* Front-right warm key panel */}
+      {/* Angled front specular kicker */}
+      <Lightformer
+        form="rect"
+        intensity={2.4}
+        color="#ffffff"
+        position={[3.5, 2.6, 8]}
+        rotation={[0, -Math.PI * 0.85, 0]}
+        scale={[6, 1.0, 1]}
+      />
+      {/* Dramatic rear crimson horizon strip */}
       <Lightformer
         form="rect"
         intensity={2.1}
-        color="#fff2e0"
-        position={[7, 3, 6]}
-        rotation={[0, -Math.PI / 4, 0]}
-        scale={[6, 2.4, 1]}
-      />
-      {/* Left cool rim strip */}
-      <Lightformer
-        form="rect"
-        intensity={1.9}
-        color="#bad6ff"
-        position={[-7.5, 2.5, -1]}
-        rotation={[0, Math.PI / 2, 0]}
-        scale={[8, 1.6, 1]}
-      />
-      {/* Rear racing red accent strip */}
-      <Lightformer
-        form="rect"
-        intensity={1.5}
-        color="#ff4d5c"
-        position={[0, 1.8, -8]}
+        color="#ff3b4d"
+        position={[0, 1.4, -8.5]}
         rotation={[0, 0, 0]}
-        scale={[7, 0.8, 1]}
+        scale={[9, 0.65, 1]}
       />
-      {/* Ground bounce */}
+      {/* Subtle ring overhead studio fill */}
       <Lightformer
         form="ring"
-        intensity={0.7}
-        color="#474d5c"
-        position={[0, -2, 0]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        scale={14}
+        intensity={0.9}
+        color="#6a758c"
+        position={[0, 4.5, 0]}
+        rotation={[Math.PI / 2, 0, 0]}
+        scale={10}
       />
     </Environment>
   </>
@@ -173,7 +215,7 @@ const SceneController: React.FC<SceneControllerProps> = ({
 }) => {
   const { gl, scene, camera, size } = useThree();
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
-  const spec = CAR_SPECS[config.model];
+  const spec = CAR_BLUEPRINTS[config.model];
   const aspectBoost = useMemo(() => {
     const aspect = size.width / Math.max(1, size.height);
     return aspect < 1.05 ? Math.min(2.15, 1.05 / Math.max(0.45, aspect)) : 1;
@@ -450,7 +492,7 @@ export const CarViewer: React.FC<CarViewerProps> = ({
   const [floorHidden, setFloorHidden] = useState(false);
   const [viewerKey, setViewerKey] = useState(0);
 
-  const initialSpec = useMemo(() => CAR_SPECS[config.model], [config.model]);
+  const initialSpec = useMemo(() => CAR_BLUEPRINTS[config.model], [config.model]);
   const initialCam = useMemo<[number, number, number]>(
     () => [
       initialSpec.cameraDistance * 0.78,
