@@ -12,6 +12,8 @@ import type { ViewerCaptureHandle } from '../types/car';
 const mockCaptureCurrent = vi.fn().mockResolvedValue('data:image/png;base64,fake-png');
 const mockCapturePreset = vi.fn().mockResolvedValue('data:image/png;base64,fake-preset');
 const mockCaptureThumbnail = vi.fn().mockResolvedValue('data:image/jpeg;base64,fake-thumb');
+const mockExportGLB = vi.fn().mockResolvedValue(undefined);
+const mockExportOBJ = vi.fn().mockResolvedValue(undefined);
 const mockZoomIn = vi.fn();
 const mockZoomOut = vi.fn();
 
@@ -30,6 +32,8 @@ vi.mock('../components/viewer/CarViewer', () => ({
       captureAngle: mockCapturePreset,
       capture360Sheet: mockCaptureCurrent,
       captureThumbnail: mockCaptureThumbnail,
+      exportGLB: mockExportGLB,
+      exportOBJ: mockExportOBJ,
       zoomIn: mockZoomIn,
       zoomOut: mockZoomOut,
     }));
@@ -195,5 +199,30 @@ describe('Hot Wheels 3D Studio UI Flows', () => {
 
     await user.click(screen.getByRole('link', { name: /Open 3D Studio/i }));
     expect(screen.getByRole('button', { name: /Save & Export/i })).toBeInTheDocument();
+  });
+
+  it('supports precision sculpting sliders, CAD inspection tools, and 3D exports', async () => {
+    const user = userEvent.setup();
+    renderAt('/studio');
+
+    // Open Sculpt tab and adjust Body Width & Ride Height
+    await user.click(screen.getByRole('tab', { name: /Sculpt/i }));
+    expect(screen.getByText(/Precision Sculpt/i)).toBeInTheDocument();
+    expect(screen.getByLabelText('Body Width')).toBeInTheDocument();
+    expect(screen.getByLabelText('Wheel Camber')).toBeInTheDocument();
+
+    // Toggle Wireframe, X-Ray, and CAD Grid
+    await user.click(screen.getByRole('button', { name: /Wireframe/i }));
+    expect(useStudioStore.getState().inspection.wireframe).toBe(true);
+    await user.click(screen.getByRole('button', { name: /X-Ray/i }));
+    expect(useStudioStore.getState().inspection.xray).toBe(true);
+    await user.click(screen.getByRole('button', { name: /CAD Grid/i }));
+    expect(useStudioStore.getState().inspection.showGridDimensions).toBe(true);
+
+    // Export .GLB & .OBJ
+    await user.click(screen.getByRole('button', { name: /Export \.GLB/i }));
+    await waitFor(() => expect(mockExportGLB).toHaveBeenCalledTimes(1));
+    await user.click(screen.getByRole('button', { name: /Export \.OBJ/i }));
+    await waitFor(() => expect(mockExportOBJ).toHaveBeenCalledTimes(1));
   });
 });

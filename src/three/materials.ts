@@ -2,16 +2,32 @@ import * as THREE from 'three';
 import type { PaintFinish, WindowTint } from '../types/car';
 import { getProceduralTextures } from './proceduralTextures';
 
+export interface BodyMaterialOverrides {
+  clearcoat?: number | null;
+  metallic?: number | null;
+  roughness?: number | null;
+  xray?: boolean;
+  wireframe?: boolean;
+}
+
+export interface WindowMaterialOverrides {
+  opacity?: number | null;
+  wireframe?: boolean;
+}
+
 export function createBodyMaterial(
   colorHex: string,
   finish: PaintFinish,
+  overrides?: BodyMaterialOverrides,
 ): THREE.MeshPhysicalMaterial {
   const color = new THREE.Color(colorHex);
   const tex = getProceduralTextures();
 
+  let mat: THREE.MeshPhysicalMaterial;
+
   switch (finish) {
     case 'matte':
-      return new THREE.MeshPhysicalMaterial({
+      mat = new THREE.MeshPhysicalMaterial({
         color,
         metalness: 0.08,
         roughness: 0.72,
@@ -19,9 +35,10 @@ export function createBodyMaterial(
         clearcoatRoughness: 0.58,
         envMapIntensity: 0.72,
       });
+      break;
 
     case 'metallic':
-      return new THREE.MeshPhysicalMaterial({
+      mat = new THREE.MeshPhysicalMaterial({
         color,
         metalness: 0.82,
         roughness: 0.24,
@@ -32,9 +49,10 @@ export function createBodyMaterial(
         reflectivity: 0.98,
         envMapIntensity: 1.55,
       });
+      break;
 
     case 'chrome':
-      return new THREE.MeshPhysicalMaterial({
+      mat = new THREE.MeshPhysicalMaterial({
         color: color.clone().lerp(new THREE.Color('#ffffff'), 0.28),
         metalness: 0.98,
         roughness: 0.045,
@@ -43,9 +61,10 @@ export function createBodyMaterial(
         reflectivity: 1.0,
         envMapIntensity: 2.05,
       });
+      break;
 
     case 'pearl':
-      return new THREE.MeshPhysicalMaterial({
+      mat = new THREE.MeshPhysicalMaterial({
         color,
         metalness: 0.48,
         roughness: 0.16,
@@ -58,10 +77,11 @@ export function createBodyMaterial(
         iridescenceThicknessRange: [140, 500],
         envMapIntensity: 1.6,
       });
+      break;
 
     case 'glossy':
     default:
-      return new THREE.MeshPhysicalMaterial({
+      mat = new THREE.MeshPhysicalMaterial({
         color,
         metalness: 0.22,
         roughness: 0.14,
@@ -70,13 +90,40 @@ export function createBodyMaterial(
         reflectivity: 0.96,
         envMapIntensity: 1.4,
       });
+      break;
   }
+
+  if (overrides?.clearcoat !== null && overrides?.clearcoat !== undefined) {
+    mat.clearcoat = overrides.clearcoat;
+  }
+  if (overrides?.metallic !== null && overrides?.metallic !== undefined) {
+    mat.metalness = overrides.metallic;
+  }
+  if (overrides?.roughness !== null && overrides?.roughness !== undefined) {
+    mat.roughness = overrides.roughness;
+  }
+  if (overrides?.xray) {
+    mat.transparent = true;
+    mat.opacity = 0.22;
+    mat.depthWrite = false;
+    mat.side = THREE.DoubleSide;
+  }
+  if (overrides?.wireframe) {
+    mat.wireframe = true;
+  }
+
+  return mat;
 }
 
-export function createWindowMaterial(tint: WindowTint): THREE.MeshPhysicalMaterial {
+export function createWindowMaterial(
+  tint: WindowTint,
+  overrides?: WindowMaterialOverrides,
+): THREE.MeshPhysicalMaterial {
+  let mat: THREE.MeshPhysicalMaterial;
+
   switch (tint) {
     case 'transparent':
-      return new THREE.MeshPhysicalMaterial({
+      mat = new THREE.MeshPhysicalMaterial({
         color: '#bdd4eb',
         metalness: 0.08,
         roughness: 0.04,
@@ -89,9 +136,10 @@ export function createWindowMaterial(tint: WindowTint): THREE.MeshPhysicalMateri
         depthWrite: false,
         side: THREE.DoubleSide,
       });
+      break;
 
     case 'blue':
-      return new THREE.MeshPhysicalMaterial({
+      mat = new THREE.MeshPhysicalMaterial({
         color: '#1b559e',
         metalness: 0.24,
         roughness: 0.05,
@@ -103,9 +151,10 @@ export function createWindowMaterial(tint: WindowTint): THREE.MeshPhysicalMateri
         envMapIntensity: 1.75,
         side: THREE.DoubleSide,
       });
+      break;
 
     case 'black':
-      return new THREE.MeshPhysicalMaterial({
+      mat = new THREE.MeshPhysicalMaterial({
         color: '#07080b',
         metalness: 0.38,
         roughness: 0.04,
@@ -115,10 +164,11 @@ export function createWindowMaterial(tint: WindowTint): THREE.MeshPhysicalMateri
         envMapIntensity: 1.85,
         side: THREE.DoubleSide,
       });
+      break;
 
     case 'dark':
     default:
-      return new THREE.MeshPhysicalMaterial({
+      mat = new THREE.MeshPhysicalMaterial({
         color: '#11161e',
         metalness: 0.22,
         roughness: 0.045,
@@ -130,7 +180,19 @@ export function createWindowMaterial(tint: WindowTint): THREE.MeshPhysicalMateri
         envMapIntensity: 1.75,
         side: THREE.DoubleSide,
       });
+      break;
   }
+
+  if (overrides?.opacity !== null && overrides?.opacity !== undefined) {
+    mat.opacity = overrides.opacity;
+    mat.transparent = overrides.opacity < 0.99;
+    mat.depthWrite = overrides.opacity >= 0.95;
+  }
+  if (overrides?.wireframe) {
+    mat.wireframe = true;
+  }
+
+  return mat;
 }
 
 let cachedShared: ReturnType<typeof createSharedMaterials> | null = null;

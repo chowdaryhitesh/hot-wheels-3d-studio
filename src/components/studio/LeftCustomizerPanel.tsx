@@ -4,6 +4,8 @@ import {
   CircleDot,
   Flame,
   Palette,
+  RotateCcw,
+  Sliders,
   Square,
   Wrench,
 } from 'lucide-react';
@@ -23,8 +25,9 @@ import {
   WINDOW_TINTS,
 } from '../../data/catalog';
 import { useStudioStore } from '../../store/useStudioStore';
+import { DEFAULT_SCULPT } from '../../types/car';
 
-type TabId = 'model' | 'paint' | 'wheels' | 'windows' | 'decals' | 'parts';
+type TabId = 'model' | 'paint' | 'wheels' | 'windows' | 'decals' | 'parts' | 'sculpt';
 
 const TABS: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'model', label: 'Model', icon: CarFront },
@@ -33,6 +36,7 @@ const TABS: { id: TabId; label: string; icon: React.ComponentType<{ className?: 
   { id: 'windows', label: 'Glass', icon: Square },
   { id: 'decals', label: 'Decals', icon: Flame },
   { id: 'parts', label: 'Parts', icon: Wrench },
+  { id: 'sculpt', label: 'Sculpt', icon: Sliders },
 ];
 
 export const LeftCustomizerPanel: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
@@ -40,6 +44,11 @@ export const LeftCustomizerPanel: React.FC<{ onClose?: () => void }> = ({ onClos
   const config = useStudioStore((s) => s.currentConfig);
   const setModel = useStudioStore((s) => s.setModel);
   const updateConfig = useStudioStore((s) => s.updateConfig);
+  const updateSculpt = useStudioStore((s) => s.updateSculpt);
+  const resetSculpt = useStudioStore((s) => s.resetSculpt);
+  const showToast = useStudioStore((s) => s.showToast);
+
+  const sculpt = { ...DEFAULT_SCULPT, ...(config.sculpt ?? {}) };
 
   const [hexDraft, setHexDraft] = useState(config.bodyColor);
 
@@ -59,7 +68,7 @@ export const LeftCustomizerPanel: React.FC<{ onClose?: () => void }> = ({ onClos
       <div
         role="tablist"
         aria-label="Customization categories"
-        className="grid grid-cols-6 border-b border-white/10 bg-[#0b0c12] p-1"
+        className="grid grid-cols-7 border-b border-white/10 bg-[#0b0c12] p-1"
       >
         {TABS.map(({ id, label, icon: Icon }) => {
           const active = activeTab === id;
@@ -546,10 +555,227 @@ export const LeftCustomizerPanel: React.FC<{ onClose?: () => void }> = ({ onClos
             </div>
           </div>
         )}
+
+        {activeTab === 'sculpt' && (
+          <div className="space-y-5">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 className="font-display text-lg font-bold tracking-wide text-white">
+                  Precision Sculpt
+                </h2>
+                <p className="text-xs text-zinc-400">
+                  Modify body proportions, stance, camber, aero pitch, and PBR paint physics directly.
+                </p>
+              </div>
+              <button
+                type="button"
+                title="Reset all shape, stance, and PBR sliders"
+                onClick={() => {
+                  resetSculpt();
+                  showToast('Reset shape & stance to factory spec');
+                }}
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2 py-1 text-[10px] font-semibold text-zinc-300 transition hover:bg-white/10 hover:text-white"
+              >
+                <RotateCcw className="h-3 w-3" />
+                Reset
+              </button>
+            </div>
+
+            <div className="space-y-3 rounded-xl border border-white/10 bg-[#141720] p-3">
+              <h3 className="text-[11px] font-semibold tracking-wider text-[#ff4d5c] uppercase">
+                Body Proportions
+              </h3>
+              <SculptSlider
+                label="Body Width"
+                value={sculpt.bodyWidthScale}
+                min={0.88}
+                max={1.14}
+                step={0.01}
+                format={(v) => `${v.toFixed(2)}x`}
+                onChange={(bodyWidthScale) => updateSculpt({ bodyWidthScale })}
+              />
+              <SculptSlider
+                label="Wheelbase Stretch"
+                value={sculpt.wheelbaseScale}
+                min={0.9}
+                max={1.12}
+                step={0.01}
+                format={(v) => `${v.toFixed(2)}x`}
+                onChange={(wheelbaseScale) => updateSculpt({ wheelbaseScale })}
+              />
+              <SculptSlider
+                label="Cabin / Roof Height"
+                value={sculpt.roofHeightScale}
+                min={0.84}
+                max={1.12}
+                step={0.01}
+                format={(v) => `${v.toFixed(2)}x`}
+                onChange={(roofHeightScale) => updateSculpt({ roofHeightScale })}
+              />
+              <SculptSlider
+                label="Hood Length"
+                value={sculpt.hoodLengthScale}
+                min={0.9}
+                max={1.12}
+                step={0.01}
+                format={(v) => `${v.toFixed(2)}x`}
+                onChange={(hoodLengthScale) => updateSculpt({ hoodLengthScale })}
+              />
+              <SculptSlider
+                label="Rear Haunch Flare"
+                value={sculpt.haunchFlareScale}
+                min={0.95}
+                max={1.12}
+                step={0.01}
+                format={(v) => `${v.toFixed(2)}x`}
+                onChange={(haunchFlareScale) => updateSculpt({ haunchFlareScale })}
+              />
+              <SculptSlider
+                label="Spoiler Height"
+                value={sculpt.spoilerHeightScale}
+                min={0.72}
+                max={1.45}
+                step={0.02}
+                format={(v) => `${v.toFixed(2)}x`}
+                onChange={(spoilerHeightScale) => updateSculpt({ spoilerHeightScale })}
+              />
+              <SculptSlider
+                label="Spoiler Pitch"
+                value={sculpt.spoilerPitchDeg}
+                min={0}
+                max={32}
+                step={1}
+                format={(v) => `${v.toFixed(0)}°`}
+                onChange={(spoilerPitchDeg) => updateSculpt({ spoilerPitchDeg })}
+              />
+            </div>
+
+            <div className="space-y-3 rounded-xl border border-white/10 bg-[#141720] p-3">
+              <h3 className="text-[11px] font-semibold tracking-wider text-[#ff4d5c] uppercase">
+                Stance &amp; Suspension
+              </h3>
+              <SculptSlider
+                label="Ride Height"
+                value={sculpt.rideHeightOffset}
+                min={-0.07}
+                max={0.1}
+                step={0.005}
+                format={(v) => `${v >= 0 ? '+' : ''}${Math.round(v * 1000)} mm`}
+                onChange={(rideHeightOffset) => updateSculpt({ rideHeightOffset })}
+              />
+              <SculptSlider
+                label="Track Offset (Poke)"
+                value={sculpt.trackOffset}
+                min={-0.05}
+                max={0.08}
+                step={0.005}
+                format={(v) => `${v >= 0 ? '+' : ''}${Math.round(v * 1000)} mm`}
+                onChange={(trackOffset) => updateSculpt({ trackOffset })}
+              />
+              <SculptSlider
+                label="Wheel Diameter"
+                value={sculpt.wheelScale}
+                min={0.86}
+                max={1.16}
+                step={0.01}
+                format={(v) => `${Math.round(v * 100)}%`}
+                onChange={(wheelScale) => updateSculpt({ wheelScale })}
+              />
+              <SculptSlider
+                label="Wheel Camber"
+                value={sculpt.wheelCamberDeg}
+                min={-10}
+                max={0}
+                step={0.5}
+                format={(v) => `${v.toFixed(1)}°`}
+                onChange={(wheelCamberDeg) => updateSculpt({ wheelCamberDeg })}
+              />
+            </div>
+
+            <div className="space-y-3 rounded-xl border border-white/10 bg-[#141720] p-3">
+              <h3 className="text-[11px] font-semibold tracking-wider text-[#ff4d5c] uppercase">
+                Fine PBR Material Overrides
+              </h3>
+              <SculptSlider
+                label="Clearcoat"
+                value={sculpt.clearcoat ?? 0.9}
+                min={0}
+                max={1}
+                step={0.02}
+                format={(v) => (sculpt.clearcoat === null ? 'Auto' : `${Math.round(v * 100)}%`)}
+                onChange={(clearcoat) => updateSculpt({ clearcoat })}
+              />
+              <SculptSlider
+                label="Metallic"
+                value={sculpt.metallic ?? 0.5}
+                min={0}
+                max={1}
+                step={0.02}
+                format={(v) => (sculpt.metallic === null ? 'Auto' : `${Math.round(v * 100)}%`)}
+                onChange={(metallic) => updateSculpt({ metallic })}
+              />
+              <SculptSlider
+                label="Roughness"
+                value={sculpt.roughness ?? 0.22}
+                min={0.04}
+                max={0.92}
+                step={0.02}
+                format={(v) => (sculpt.roughness === null ? 'Auto' : v.toFixed(2))}
+                onChange={(roughness) => updateSculpt({ roughness })}
+              />
+              <SculptSlider
+                label="Glass Opacity"
+                value={sculpt.windowOpacity ?? 0.72}
+                min={0.15}
+                max={1}
+                step={0.02}
+                format={(v) => (sculpt.windowOpacity === null ? 'Auto' : `${Math.round(v * 100)}%`)}
+                onChange={(windowOpacity) => updateSculpt({ windowOpacity })}
+              />
+            </div>
+          </div>
+        )}
       </div>
     </aside>
   );
 };
+
+function SculptSlider({
+  label,
+  value,
+  min,
+  max,
+  step,
+  format,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  format: (v: number) => string;
+  onChange: (v: number) => void;
+}) {
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center justify-between text-[11px]">
+        <span className="text-zinc-300">{label}</span>
+        <span className="font-mono text-zinc-100">{format(value)}</span>
+      </div>
+      <input
+        type="range"
+        aria-label={label}
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(parseFloat(e.target.value))}
+        className="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-white/10 accent-[#e6192e]"
+      />
+    </div>
+  );
+}
 
 function OptionChipGroup<T extends string>({
   title,

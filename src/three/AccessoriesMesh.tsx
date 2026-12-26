@@ -17,6 +17,9 @@ interface AccessoriesMeshProps {
   frontBumper: FrontBumperStyle;
   sideSkirts: SideSkirtStyle;
   roofAccessory: RoofAccessory;
+  spoilerHeightScale?: number;
+  spoilerPitchDeg?: number;
+  exploded?: number;
 }
 
 export const AccessoriesMesh: React.FC<AccessoriesMeshProps> = ({
@@ -26,11 +29,20 @@ export const AccessoriesMesh: React.FC<AccessoriesMeshProps> = ({
   frontBumper,
   sideSkirts,
   roofAccessory,
+  spoilerHeightScale = 1,
+  spoilerPitchDeg = 6,
+  exploded = 0,
 }) => {
   const mats = getSharedMaterials();
   const { spoilerAnchor, frontBumperAnchor, sideSkirtAnchor, roofAnchor } = bp;
   const skirtLength = sideSkirtAnchor.zFront - sideSkirtAnchor.zRear;
   const skirtCenterZ = (sideSkirtAnchor.zFront + sideSkirtAnchor.zRear) / 2;
+  const pitchRad = (spoilerPitchDeg * Math.PI) / 180;
+  const expRearZ = -exploded * 0.65;
+  const expRearY = exploded * 0.52;
+  const expFrontZ = exploded * 0.72;
+  const expSkirtX = exploded * 0.55;
+  const expRoofY = exploded * 1.15;
 
   const gtWingGeo = useMemo(
     () => buildAirfoilWingGeometry(spoilerAnchor.width * 1.12, 0.3, 0.046),
@@ -50,11 +62,11 @@ export const AccessoriesMesh: React.FC<AccessoriesMeshProps> = ({
 
   return (
     <group name="accessories-group">
-      {/* Spoilers */}
+      {/* Spoilers (with live height & active-aero pitch control + exploded view offset) */}
       {spoiler === 'lip' && (
         <mesh
-          position={[0, spoilerAnchor.y + 0.04, spoilerAnchor.z - 0.08]}
-          rotation={[0.25, 0, 0]}
+          position={[0, spoilerAnchor.y + 0.04 + expRearY, spoilerAnchor.z - 0.08 + expRearZ]}
+          rotation={[0.18 + pitchRad, 0, 0]}
           castShadow
           material={mats.carbon}
         >
@@ -63,40 +75,40 @@ export const AccessoriesMesh: React.FC<AccessoriesMeshProps> = ({
       )}
 
       {spoiler === 'ducktail' && (
-        <group position={[0, spoilerAnchor.y + 0.08, spoilerAnchor.z - 0.08]}>
-          <mesh rotation={[-0.48, 0, 0]} castShadow material={bodyMaterial}>
-            <boxGeometry args={[spoilerAnchor.width * 0.88, 0.17, 0.14]} />
+        <group position={[0, spoilerAnchor.y + 0.08 + expRearY, spoilerAnchor.z - 0.08 + expRearZ]}>
+          <mesh rotation={[-0.48 - pitchRad * 0.4, 0, 0]} castShadow material={bodyMaterial}>
+            <boxGeometry args={[spoilerAnchor.width * 0.88, 0.17 * spoilerHeightScale, 0.14]} />
           </mesh>
-          <mesh position={[0, 0.075, -0.04]} rotation={[-0.48, 0, 0]} castShadow material={mats.carbon}>
+          <mesh position={[0, 0.075 * spoilerHeightScale, -0.04]} rotation={[-0.48 - pitchRad * 0.4, 0, 0]} castShadow material={mats.carbon}>
             <boxGeometry args={[spoilerAnchor.width * 0.89, 0.025, 0.1]} />
           </mesh>
         </group>
       )}
 
       {spoiler === 'gt-wing' && (
-        <group position={[0, spoilerAnchor.y, spoilerAnchor.z - 0.08]}>
+        <group position={[0, spoilerAnchor.y + expRearY, spoilerAnchor.z - 0.08 + expRearZ]}>
           {[-1, 1].map((s) => (
             <mesh
               key={s}
-              position={[s * spoilerAnchor.width * 0.28, 0.19, 0]}
+              position={[s * spoilerAnchor.width * 0.28, 0.19 * spoilerHeightScale, 0]}
               rotation={[-0.2, 0, 0]}
               castShadow
               material={mats.gunmetal}
             >
-              <boxGeometry args={[0.036, 0.36, 0.16]} />
+              <boxGeometry args={[0.036, 0.36 * spoilerHeightScale, 0.16]} />
             </mesh>
           ))}
           <mesh
             geometry={gtWingGeo}
-            position={[0, 0.37, -0.05]}
-            rotation={[0.08, 0, 0]}
+            position={[0, 0.37 * spoilerHeightScale, -0.05]}
+            rotation={[pitchRad, 0, 0]}
             castShadow
             material={mats.carbon}
           />
           {[-1, 1].map((s) => (
             <mesh
               key={`ep-${s}`}
-              position={[s * spoilerAnchor.width * 0.56, 0.37, -0.05]}
+              position={[s * spoilerAnchor.width * 0.56, 0.37 * spoilerHeightScale, -0.05]}
               castShadow
               material={bodyMaterial}
             >
@@ -107,28 +119,28 @@ export const AccessoriesMesh: React.FC<AccessoriesMeshProps> = ({
       )}
 
       {spoiler === 'swan-neck' && (
-        <group position={[0, spoilerAnchor.y, spoilerAnchor.z - 0.1]}>
+        <group position={[0, spoilerAnchor.y + expRearY, spoilerAnchor.z - 0.1 + expRearZ]}>
           {[-1, 1].map((s) => (
             <group key={s} position={[s * spoilerAnchor.width * 0.25, 0, 0]}>
-              <mesh position={[0, 0.22, 0.08]} rotation={[-0.18, 0, 0]} castShadow material={mats.gunmetal}>
-                <boxGeometry args={[0.034, 0.44, 0.11]} />
+              <mesh position={[0, 0.22 * spoilerHeightScale, 0.08]} rotation={[-0.18, 0, 0]} castShadow material={mats.gunmetal}>
+                <boxGeometry args={[0.034, 0.44 * spoilerHeightScale, 0.11]} />
               </mesh>
-              <mesh position={[0, 0.44, -0.02]} castShadow material={mats.gunmetal}>
+              <mesh position={[0, 0.44 * spoilerHeightScale, -0.02]} castShadow material={mats.gunmetal}>
                 <boxGeometry args={[0.038, 0.04, 0.23]} />
               </mesh>
             </group>
           ))}
           <mesh
             geometry={swanWingGeo}
-            position={[0, 0.39, -0.08]}
-            rotation={[0.1, 0, 0]}
+            position={[0, 0.39 * spoilerHeightScale, -0.08]}
+            rotation={[pitchRad, 0, 0]}
             castShadow
             material={mats.carbon}
           />
           {[-1, 1].map((s) => (
             <mesh
               key={`sw-${s}`}
-              position={[s * spoilerAnchor.width * 0.59, 0.39, -0.08]}
+              position={[s * spoilerAnchor.width * 0.59, 0.39 * spoilerHeightScale, -0.08]}
               castShadow
               material={mats.glossBlack}
             >
@@ -140,7 +152,7 @@ export const AccessoriesMesh: React.FC<AccessoriesMeshProps> = ({
 
       {/* Carbon Front Splitter & Aero Canards */}
       {(frontBumper === 'splitter' || frontBumper === 'aero-canards') && (
-        <group position={[0, frontBumperAnchor.y, frontBumperAnchor.z]}>
+        <group position={[0, frontBumperAnchor.y, frontBumperAnchor.z + expFrontZ]}>
           <mesh position={[0, -0.01, 0.02]} castShadow receiveShadow material={mats.carbon}>
             <boxGeometry args={[frontBumperAnchor.width * 0.94, 0.032, 0.36]} />
           </mesh>
@@ -178,7 +190,7 @@ export const AccessoriesMesh: React.FC<AccessoriesMeshProps> = ({
       )}
 
       {frontBumper === 'aggressive' && (
-        <group position={[0, frontBumperAnchor.y, frontBumperAnchor.z]}>
+        <group position={[0, frontBumperAnchor.y, frontBumperAnchor.z + expFrontZ]}>
           <mesh position={[0, 0.03, 0.04]} castShadow material={mats.carbon}>
             <boxGeometry args={[frontBumperAnchor.width * 0.98, 0.11, 0.22]} />
           </mesh>
@@ -208,7 +220,7 @@ export const AccessoriesMesh: React.FC<AccessoriesMeshProps> = ({
         [-1, 1].map((s) => (
           <mesh
             key={`sk-f-${s}`}
-            position={[s * sideSkirtAnchor.xOffset, sideSkirtAnchor.y + 0.03, skirtCenterZ]}
+            position={[s * (sideSkirtAnchor.xOffset + expSkirtX), sideSkirtAnchor.y + 0.03, skirtCenterZ]}
             castShadow
             material={bodyMaterial}
           >
@@ -218,7 +230,7 @@ export const AccessoriesMesh: React.FC<AccessoriesMeshProps> = ({
 
       {sideSkirts === 'aero-blades' &&
         [-1, 1].map((s) => (
-          <group key={`sk-a-${s}`} position={[s * sideSkirtAnchor.xOffset, sideSkirtAnchor.y, skirtCenterZ]}>
+          <group key={`sk-a-${s}`} position={[s * (sideSkirtAnchor.xOffset + expSkirtX), sideSkirtAnchor.y, skirtCenterZ]}>
             <mesh position={[s * 0.02, 0.01, 0]} castShadow material={mats.carbon}>
               <boxGeometry args={[0.14, 0.032, skirtLength]} />
             </mesh>
@@ -230,7 +242,7 @@ export const AccessoriesMesh: React.FC<AccessoriesMeshProps> = ({
 
       {/* Roof Accessories */}
       {roofAccessory === 'scoop' && (
-        <group position={[0, roofAnchor.y + 0.048, roofAnchor.z]}>
+        <group position={[0, roofAnchor.y + 0.048 + expRoofY, roofAnchor.z]}>
           <mesh castShadow material={bodyMaterial}>
             <boxGeometry args={[roofAnchor.width * 0.32, 0.095, roofAnchor.length * 0.62]} />
           </mesh>
@@ -241,7 +253,7 @@ export const AccessoriesMesh: React.FC<AccessoriesMeshProps> = ({
       )}
 
       {roofAccessory === 'light-bar' && (
-        <group position={[0, roofAnchor.y + 0.065, roofAnchor.z + roofAnchor.length * 0.38]}>
+        <group position={[0, roofAnchor.y + 0.065 + expRoofY, roofAnchor.z + roofAnchor.length * 0.38]}>
           <mesh castShadow material={mats.trimBlack}>
             <boxGeometry args={[roofAnchor.width * 0.88, 0.078, 0.11]} />
           </mesh>
@@ -255,7 +267,7 @@ export const AccessoriesMesh: React.FC<AccessoriesMeshProps> = ({
       )}
 
       {roofAccessory === 'roof-rack' && (
-        <group position={[0, roofAnchor.y + 0.04, roofAnchor.z]}>
+        <group position={[0, roofAnchor.y + 0.04 + expRoofY, roofAnchor.z]}>
           {[-1, 1].map((s) => (
             <mesh
               key={`rail-${s}`}

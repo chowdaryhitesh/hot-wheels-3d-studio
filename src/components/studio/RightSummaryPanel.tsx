@@ -1,13 +1,19 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Box,
   Camera,
   Download,
+  Eye,
   FolderOpen,
   Grid2x2,
+  Layers,
   Loader2,
   RotateCcw,
+  Ruler,
   Save,
+  Upload,
+  X,
 } from 'lucide-react';
 import {
   CAR_MODEL_MAP,
@@ -43,12 +49,55 @@ export const RightSummaryPanel: React.FC<RightSummaryPanelProps> = ({ captureRef
   const setTransparentExport = useStudioStore((s) => s.setTransparentExport);
   const resetConfig = useStudioStore((s) => s.resetConfig);
   const saveCurrentDesign = useStudioStore((s) => s.saveCurrentDesign);
+  const inspection = useStudioStore((s) => s.inspection);
+  const updateInspection = useStudioStore((s) => s.updateInspection);
+  const importedModel = useStudioStore((s) => s.importedModel);
+  const setImportedModel = useStudioStore((s) => s.setImportedModel);
   const showToast = useStudioStore((s) => s.showToast);
 
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState<string | null>(null);
   const [exportScale, setExportScale] = useState<1 | 2>(2);
   const [selectedAngles, setSelectedAngles] = useState<number[]>([0, 90, 180, 270]);
+
+  const handleExport3D = async (fmt: 'glb' | 'obj') => {
+    if (!captureRef.current) {
+      showToast('3D viewer is not ready yet.');
+      return;
+    }
+    setExporting(fmt);
+    try {
+      if (fmt === 'glb') {
+        await captureRef.current.exportGLB(`${baseFile}.glb`);
+        showToast('Exported binary .GLB for Blender / CAD!');
+      } else {
+        await captureRef.current.exportOBJ(`${baseFile}.obj`);
+        showToast('Exported Wavefront .OBJ mesh!');
+      }
+    } catch {
+      showToast(`Failed to export .${fmt.toUpperCase()} model.`);
+    } finally {
+      setExporting(null);
+    }
+  };
+
+  const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!/\.(glb|gltf)$/i.test(file.name)) {
+      showToast('Please select a .glb or .gltf 3D model file.');
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setImportedModel({
+      name: file.name,
+      url,
+      fileSizeBytes: file.size,
+    });
+    showToast(`Loaded "${file.name}" into 3D Studio`);
+    e.target.value = '';
+  };
 
   const modelMeta = CAR_MODEL_MAP[config.model];
   const baseFile = sanitizeFileName(designName || modelMeta.name);
@@ -333,6 +382,150 @@ export const RightSummaryPanel: React.FC<RightSummaryPanelProps> = ({ captureRef
               )}
               Export 360° Sheet PNG
             </button>
+          </div>
+        </div>
+
+        {/* 3D Modeling, Inspection & CAD Extras */}
+        <div className="space-y-3 rounded-xl border border-white/10 bg-[#141720] p-3.5">
+          <h2 className="flex items-center gap-1.5 font-display text-base font-bold tracking-wide text-white">
+            <Box className="h-4 w-4 text-[#ff2a3c]" />
+            3D Modeling &amp; CAD Tools
+          </h2>
+
+          <div className="grid grid-cols-3 gap-1.5">
+            <button
+              type="button"
+              aria-pressed={inspection.wireframe}
+              title="Toggle 3D mesh topology wireframe"
+              onClick={() => updateInspection({ wireframe: !inspection.wireframe })}
+              className={`flex flex-col items-center gap-1 rounded-lg border px-1.5 py-2 text-[10px] font-semibold transition ${
+                inspection.wireframe
+                  ? 'border-[#e6192e] bg-[#e6192e]/20 text-white'
+                  : 'border-white/10 bg-[#0b0d13] text-zinc-300 hover:border-white/25'
+              }`}
+            >
+              <Grid2x2 className="h-3.5 w-3.5" />
+              Wireframe
+            </button>
+            <button
+              type="button"
+              aria-pressed={inspection.xray}
+              title="Ghost bodywork to inspect cockpit & chassis"
+              onClick={() => updateInspection({ xray: !inspection.xray })}
+              className={`flex flex-col items-center gap-1 rounded-lg border px-1.5 py-2 text-[10px] font-semibold transition ${
+                inspection.xray
+                  ? 'border-[#e6192e] bg-[#e6192e]/20 text-white'
+                  : 'border-white/10 bg-[#0b0d13] text-zinc-300 hover:border-white/25'
+              }`}
+            >
+              <Eye className="h-3.5 w-3.5" />
+              X-Ray
+            </button>
+            <button
+              type="button"
+              aria-pressed={inspection.showGridDimensions}
+              title="Show metric L × W × H blueprint dimensions"
+              onClick={() =>
+                updateInspection({ showGridDimensions: !inspection.showGridDimensions })
+              }
+              className={`flex flex-col items-center gap-1 rounded-lg border px-1.5 py-2 text-[10px] font-semibold transition ${
+                inspection.showGridDimensions
+                  ? 'border-[#e6192e] bg-[#e6192e]/20 text-white'
+                  : 'border-white/10 bg-[#0b0d13] text-zinc-300 hover:border-white/25'
+              }`}
+            >
+              <Ruler className="h-3.5 w-3.5" />
+              CAD Grid
+            </button>
+          </div>
+
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="inline-flex items-center gap-1 text-zinc-300">
+                <Layers className="h-3.5 w-3.5 text-zinc-400" />
+                Exploded Assembly View
+              </span>
+              <span className="font-mono text-zinc-100">
+                {Math.round(inspection.exploded * 100)}%
+              </span>
+            </div>
+            <input
+              type="range"
+              aria-label="Exploded assembly view"
+              min={0}
+              max={1}
+              step={0.02}
+              value={inspection.exploded}
+              onChange={(e) => updateInspection({ exploded: parseFloat(e.target.value) })}
+              className="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-white/10 accent-[#e6192e]"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-1.5 border-t border-white/10 pt-2.5">
+            <button
+              type="button"
+              disabled={exporting !== null}
+              onClick={() => void handleExport3D('glb')}
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-[#0b0d13] px-2 py-2 text-[11px] font-semibold text-zinc-200 transition hover:border-white/30 hover:text-white disabled:opacity-50"
+            >
+              {exporting === 'glb' ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Download className="h-3.5 w-3.5 text-[#ff4d5c]" />
+              )}
+              Export .GLB
+            </button>
+            <button
+              type="button"
+              disabled={exporting !== null}
+              onClick={() => void handleExport3D('obj')}
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-[#0b0d13] px-2 py-2 text-[11px] font-semibold text-zinc-200 transition hover:border-white/30 hover:text-white disabled:opacity-50"
+            >
+              {exporting === 'obj' ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Download className="h-3.5 w-3.5 text-[#ff4d5c]" />
+              )}
+              Export .OBJ
+            </button>
+          </div>
+
+          <div className="space-y-1.5">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".glb,.gltf"
+              onChange={handleImportFile}
+              className="hidden"
+              aria-label="Import GLB or GLTF 3D model"
+            />
+            {importedModel ? (
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-2 text-[11px]">
+                <span className="truncate font-medium text-emerald-200">
+                  {importedModel.name}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Remove imported 3D model"
+                  onClick={() => {
+                    setImportedModel(null);
+                    showToast('Returned to built-in studio models');
+                  }}
+                  className="rounded p-0.5 text-emerald-300 hover:bg-white/10"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-white/20 bg-white/[0.03] px-3 py-2 text-[11px] font-semibold text-zinc-300 transition hover:border-[#e6192e]/60 hover:bg-[#e6192e]/10 hover:text-white"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                Import Custom .GLB / .GLTF
+              </button>
+            )}
           </div>
         </div>
 

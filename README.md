@@ -43,6 +43,10 @@ An interactive 3D miniature die-cast car customization studio built with React, 
   - **Before / After Compare Mode** (synchronized side-by-side baseline vs. current build)
   - **Randomize Build** button & **50-step Undo / Redo** (`Ctrl+Z` / `Ctrl+Y`)
   - WebGL ErrorBoundary and context-loss recovery
+- **3D Modeling, Precision Sculpt & CAD Tools**:
+  - **Sculpt Tab**: Live sliders for body width, wheelbase stretch, cabin/roof height, hood length, rear haunch flare, spoiler height & pitch angle, ride height (`mm`), wheel offset/track poke, wheel diameter, camber angle (`°`), and fine PBR material overrides (clearcoat, metallic, roughness, glass opacity).
+  - **Inspection Extras**: Real-time **Wireframe** topology view, **X-Ray** ghost bodywork (exposing interior cockpit & chassis), **Exploded Assembly View** slider (`0–100%`), and dynamic metric **CAD Blueprint Grid** (`L × W × H` mm callouts).
+  - **Import & Export 3D Models**: Binary **`.GLB`** (`GLTFExporter`) and Wavefront **`.OBJ`** (`OBJExporter`) export for Blender / Fusion 360 / slicers, plus custom **`.GLB / .GLTF` Import** (`GLTFLoader`) with auto-centering/scaling and live paint & glass overrides.
 - **Browser-Side Image Export (Zero Paid APIs)**:
   - High-resolution PNG export (`1x` / `2x`)
   - Transparent background cutout option

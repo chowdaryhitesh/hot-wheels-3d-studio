@@ -11,8 +11,18 @@ import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { CarModel } from '../../three/CarModel';
 import { CAR_BLUEPRINTS } from '../../three/carBlueprints';
-import type { CameraPreset, CarConfig, ViewerCaptureHandle } from '../../types/car';
+import { ImportedCarModel } from '../../three/ImportedCarModel';
+import { exportObjectToGLB, exportObjectToOBJ } from '../../three/modelIO';
+import type {
+  CameraPreset,
+  CarConfig,
+  ImportedModelState,
+  StudioInspectionState,
+  ViewerCaptureHandle,
+} from '../../types/car';
+import { DEFAULT_SCULPT } from '../../types/car';
 import { composeContactSheet } from '../../utils/imageExport';
+import { StudioDimensionsOverlay } from './StudioDimensionsOverlay';
 import { StudioErrorBoundary } from './StudioErrorBoundary';
 
 function getPresetPose(
@@ -192,6 +202,9 @@ export const StudioLighting: React.FC = () => (
 
 interface SceneControllerProps {
   config: CarConfig;
+  inspection: StudioInspectionState;
+  importedModel: ImportedModelState | null;
+  onImportError?: (msg: string) => void;
   cameraPreset: CameraPreset;
   cameraRequestId: number;
   autoRotate: boolean;
@@ -204,6 +217,9 @@ interface SceneControllerProps {
 
 const SceneController: React.FC<SceneControllerProps> = ({
   config,
+  inspection,
+  importedModel,
+  onImportError,
   cameraPreset,
   cameraRequestId,
   autoRotate,
@@ -215,7 +231,19 @@ const SceneController: React.FC<SceneControllerProps> = ({
 }) => {
   const { gl, scene, camera, size } = useThree();
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
+  const exportGroupRef = useRef<THREE.Group | null>(null);
   const spec = CAR_BLUEPRINTS[config.model];
+  const sculpt = useMemo(() => ({ ...DEFAULT_SCULPT, ...(config.sculpt ?? {}) }), [config.sculpt]);
+
+  const carLengthM = (spec.lengthMaxZ * sculpt.hoodLengthScale - spec.lengthMinZ) * sculpt.wheelbaseScale;
+  const carWidthM =
+    Math.max(...spec.bodyStations.map((s) => s.midW)) * 2 * sculpt.bodyWidthScale * sculpt.haunchFlareScale;
+  const cabinBaseY = spec.cabinStations[0].bottomY;
+  const roofPeakY = Math.max(...spec.cabinStations.map((s) => s.centerY));
+  const carHeightM = Math.max(
+    0.8,
+    cabinBaseY + (roofPeakY - cabinBaseY) * sculpt.roofHeightScale + sculpt.rideHeightOffset,
+  );
   const aspectBoost = useMemo(() => {
     const aspect = size.width / Math.max(1, size.height);
     return aspect < 1.05 ? Math.min(2.15, 1.05 / Math.max(0.45, aspect)) : 1;
@@ -414,6 +442,18 @@ const SceneController: React.FC<SceneControllerProps> = ({
           img.src = full;
         });
       },
+      exportGLB: async (fileName: string) => {
+        if (!exportGroupRef.current) {
+          throw new Error('3D model is not ready for export.');
+        }
+        await exportObjectToGLB(exportGroupRef.current, fileName);
+      },
+      exportOBJ: async (fileName: string) => {
+        if (!exportGroupRef.current) {
+          throw new Error('3D model is not ready for export.');
+        }
+        exportObjectToOBJ(exportGroupRef.current, fileName);
+      },
       zoomIn: () => {
         const controls = controlsRef.current;
         if (!controls) return;
@@ -441,7 +481,24 @@ const SceneController: React.FC<SceneControllerProps> = ({
   return (
     <group ref={stageObjRef}>
       <StudioLighting />
-      <CarModel config={config} />
+      <group ref={exportGroupRef} name="exportable-car-root">
+        {importedModel ? (
+          <ImportedCarModel
+            url={importedModel.url}
+            config={config}
+            inspection={inspection}
+            onError={onImportError}
+          />
+        ) : (
+          <CarModel config={config} inspection={inspection} />
+        )}
+      </group>
+      <StudioDimensionsOverlay
+        visible={inspection.showGridDimensions && !transparentBg && !floorHidden}
+        lengthM={carLengthM}
+        widthM={carWidthM}
+        heightM={carHeightM}
+      />
       <StudioStageFloor visible={!transparentBg && !floorHidden} />
       <OrbitControls
         ref={controlsRef}
@@ -467,6 +524,9 @@ const SceneController: React.FC<SceneControllerProps> = ({
 
 interface CarViewerProps {
   config: CarConfig;
+  inspection?: StudioInspectionState;
+  importedModel?: ImportedModelState | null;
+  onImportError?: (msg: string) => void;
   cameraPreset: CameraPreset;
   cameraRequestId: number;
   autoRotate: boolean;
@@ -476,8 +536,18 @@ interface CarViewerProps {
   className?: string;
 }
 
+const DEFAULT_INSPECTION: StudioInspectionState = {
+  wireframe: false,
+  xray: false,
+  exploded: 0,
+  showGridDimensions: false,
+};
+
 export const CarViewer: React.FC<CarViewerProps> = ({
   config,
+  inspection = DEFAULT_INSPECTION,
+  importedModel = null,
+  onImportError,
   cameraPreset,
   cameraRequestId,
   autoRotate,
@@ -548,6 +618,9 @@ export const CarViewer: React.FC<CarViewerProps> = ({
           >
             <SceneController
               config={config}
+              inspection={inspection}
+              importedModel={importedModel}
+              onImportError={onImportError}
               cameraPreset={cameraPreset}
               cameraRequestId={cameraRequestId}
               autoRotate={autoRotate}

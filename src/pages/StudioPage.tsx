@@ -44,6 +44,9 @@ export const StudioPage: React.FC = () => {
   const transparentExport = useStudioStore((s) => s.transparentExport);
   const compareMode = useStudioStore((s) => s.compareMode);
   const isFullscreen = useStudioStore((s) => s.isFullscreen);
+  const inspection = useStudioStore((s) => s.inspection);
+  const importedModel = useStudioStore((s) => s.importedModel);
+  const setImportedModel = useStudioStore((s) => s.setImportedModel);
   const historyPastLen = useStudioStore((s) => s.historyPast.length);
   const historyFutureLen = useStudioStore((s) => s.historyFuture.length);
 
@@ -167,9 +170,11 @@ export const StudioPage: React.FC = () => {
               <span className="h-2.5 w-2.5 rounded-full bg-[#ff2a3c]" />
               <div className="leading-tight">
                 <span className="block font-display text-sm font-bold tracking-wide text-white">
-                  {modelMeta.name}
+                  {importedModel ? importedModel.name : modelMeta.name}
                 </span>
-                <span className="block text-[10px] text-zinc-400">{modelMeta.category}</span>
+                <span className="block text-[10px] text-zinc-400">
+                  {importedModel ? 'Imported 3D Model' : modelMeta.category}
+                </span>
               </div>
             </div>
 
@@ -281,6 +286,7 @@ export const StudioPage: React.FC = () => {
                   </span>
                   <CarViewer
                     config={baselineConfig}
+                    inspection={inspection}
                     cameraPreset={cameraPreset}
                     cameraRequestId={cameraRequestId}
                     autoRotate={autoRotate}
@@ -294,6 +300,12 @@ export const StudioPage: React.FC = () => {
                   </span>
                   <CarViewer
                     config={currentConfig}
+                    inspection={inspection}
+                    importedModel={importedModel}
+                    onImportError={(msg) => {
+                      setImportedModel(null);
+                      showToast(msg);
+                    }}
                     cameraPreset={cameraPreset}
                     cameraRequestId={cameraRequestId}
                     autoRotate={autoRotate}
@@ -306,6 +318,12 @@ export const StudioPage: React.FC = () => {
             ) : (
               <CarViewer
                 config={currentConfig}
+                inspection={inspection}
+                importedModel={importedModel}
+                onImportError={(msg) => {
+                  setImportedModel(null);
+                  showToast(msg);
+                }}
                 cameraPreset={cameraPreset}
                 cameraRequestId={cameraRequestId}
                 autoRotate={autoRotate}

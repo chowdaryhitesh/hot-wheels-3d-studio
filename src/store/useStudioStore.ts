@@ -6,7 +6,16 @@ import {
   removeDesign,
   type StorageBackend,
 } from '../storage/designStorage';
-import type { CameraPreset, CarConfig, CarModelId, SavedDesign } from '../types/car';
+import type {
+  CameraPreset,
+  CarConfig,
+  CarModelId,
+  ImportedModelState,
+  SavedDesign,
+  SculptParams,
+  StudioInspectionState,
+} from '../types/car';
+import { DEFAULT_SCULPT } from '../types/car';
 
 const MAX_HISTORY = 50;
 
@@ -38,8 +47,14 @@ export interface StudioState {
   designsLoaded: boolean;
   storageBackend: StorageBackend;
   toastMessage: string | null;
+  inspection: StudioInspectionState;
+  importedModel: ImportedModelState | null;
 
   updateConfig: (patch: Partial<CarConfig>) => void;
+  updateSculpt: (patch: Partial<SculptParams>) => void;
+  resetSculpt: () => void;
+  updateInspection: (patch: Partial<StudioInspectionState>) => void;
+  setImportedModel: (model: ImportedModelState | null) => void;
   setModel: (model: CarModelId, applyDefaults?: boolean) => void;
   setDesignName: (name: string) => void;
   undo: () => void;
@@ -83,6 +98,13 @@ export const useStudioStore = create<StudioState>((set, get) => ({
   designsLoaded: false,
   storageBackend: 'indexeddb',
   toastMessage: null,
+  inspection: {
+    wireframe: false,
+    xray: false,
+    exploded: 0,
+    showGridDimensions: false,
+  },
+  importedModel: null,
 
   updateConfig: (patch) => {
     const prev = get().currentConfig;
@@ -93,6 +115,46 @@ export const useStudioStore = create<StudioState>((set, get) => ({
       historyPast: [...state.historyPast.slice(-(MAX_HISTORY - 1)), prev],
       historyFuture: [],
     }));
+  },
+
+  updateSculpt: (patch) => {
+    const prev = get().currentConfig;
+    const nextSculpt: SculptParams = { ...DEFAULT_SCULPT, ...(prev.sculpt ?? {}), ...patch };
+    const next: CarConfig = { ...prev, sculpt: nextSculpt };
+    if (configsEqual(prev, next)) return;
+    set((state) => ({
+      currentConfig: next,
+      historyPast: [...state.historyPast.slice(-(MAX_HISTORY - 1)), prev],
+      historyFuture: [],
+    }));
+  },
+
+  resetSculpt: () => {
+    const prev = get().currentConfig;
+    const next: CarConfig = { ...prev, sculpt: { ...DEFAULT_SCULPT } };
+    if (configsEqual(prev, next)) return;
+    set((state) => ({
+      currentConfig: next,
+      historyPast: [...state.historyPast.slice(-(MAX_HISTORY - 1)), prev],
+      historyFuture: [],
+    }));
+  },
+
+  updateInspection: (patch) =>
+    set((state) => ({
+      inspection: { ...state.inspection, ...patch },
+    })),
+
+  setImportedModel: (model) => {
+    const prev = get().importedModel;
+    if (prev?.url && prev.url !== model?.url && prev.url.startsWith('blob:')) {
+      try {
+        URL.revokeObjectURL(prev.url);
+      } catch {
+        // Ignore revoke error
+      }
+    }
+    set({ importedModel: model });
   },
 
   setModel: (model, applyDefaults = false) => {
